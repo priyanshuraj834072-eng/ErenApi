@@ -1,0 +1,11 @@
+/* Uses the site's own colour variables so both themes keep working */
+#dashboard .tabs{display:flex;gap:4px;padding:5px;margin-bottom:16px;border:1px solid var(--line);border-radius:99px;background:var(--card);position:sticky;top:74px;z-index:10}
+.tabs button{flex:1;border:0;background:none;padding:10px;border-radius:99px;font:700 14px var(--head)}
+.tabs button[aria-selected=true]{background:var(--brand);color:#fff}
+#dashboard .card{margin-bottom:16px}
+.step-row{display:flex;align-items:center;gap:12px;width:100%;padding:13px 0;background:none;border:0;border-top:1px solid var(--line);text-align:left;font-weight:600}
+.step-row i{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-style:normal;font-size:12px}
+.step-row.done i{background:var(--mint);border-color:var(--mint);color:#06281d}.step-row span{margin-left:auto;color:var(--muted);font-size:13px}
+#dashboard .stats .stat:first-child{grid-column:1/-1;background:var(--brand);color:#fff;border-radius:18px;padding:22px}
+#dashboard .stat:first-child :is(span,b,small){color:#fff}#dashboard .stat:first-child b{font-size:44px}
+.apw{display:grid;gap:8px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}.apw a{text-decoration:underline}
