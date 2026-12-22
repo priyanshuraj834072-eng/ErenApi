@@ -3,6 +3,8 @@ import { getDatabase } from "firebase-admin/database";
 import { getFirebaseApp } from "../../lib/firebase.js";
 import { encrypt, decrypt, signState, verifyState } from "../../lib/crypto.js";
 
+import { testLogin } from "../../lib/imap.js";
+
 const SCOPE = "https://www.googleapis.com/auth/gmail.readonly";
 // The redirect link always uses the website the merchant is on (it must be added in Google Cloud)
 const redirectUriFor = (req) =>
@@ -107,6 +109,21 @@ export default async function handler(req, res) {
       return redirect(res, "/?gmail=connected#get-started");
     }
 
+    if (action === "password") {
+      if (req.method !== "POST") return json(res, 405, { success: false, error: "Method not allowed" });
+      const uid = await merchantUid(req, app);
+      if (!uid) return json(res, 401, { success: false, error: "Login required" });
+      const email = String(req.body?.email || "").trim().toLowerCase();
+      const pass = String(req.body?.password || "").replace(/\s/g, "");
+      if (!/^[^@\s]+@[^@\s]+$/.test(email) || !/^[a-zA-Z]{16}$/.test(pass)) {
+        return json(res, 400, { success: false, error: "Enter your Gmail and the 16 letter App Password" });
+      }
+      try { await testLogin(email, pass); }
+      catch { return json(res, 400, { success: false, error: "Gmail login failed. Check the App Password" }); }
+      await db.ref(`merchantSettings/${uid}/gmail`).set({ email, appPassword: encrypt(pass), connectedAt: Date.now() });
+      return json(res, 200, { success: true, connected: true, email });
+    }
+
     // 3. Is Gmail connected? (for the dashboard)
     if (action === "status") {
       if (req.method !== "GET") return json(res, 405, { success: false, error: "Method not allowed" });
@@ -115,7 +132,7 @@ export default async function handler(req, res) {
       const v = (await db.ref(`merchantSettings/${uid}/gmail`).get()).val();
       return json(res, 200, {
         success: true,
-        connected: Boolean(v && v.refreshToken),
+        connected: Boolean(v && (v.refreshToken || v.appPassword)),
         email: v ? v.email : null,
         connected_at: v ? v.connectedAt : null
       });
