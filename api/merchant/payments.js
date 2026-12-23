@@ -39,6 +39,7 @@ export default async function handler(req, res) {
         date: v.paymentDate || null,
         verified_at: v.verifiedAt || null,
         source: v.source || "api",
+        account: v.account || 1,
         t
       });
     });
@@ -58,6 +59,7 @@ export default async function handler(req, res) {
         pay_amount: o.payAmount,
         status: publicStatus(o, now),
         reference: o.reference || null,
+        account: o.account || 1,
         created_at: o.createdAt,
         late: Boolean(o.latePayment)
       });

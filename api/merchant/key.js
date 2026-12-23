@@ -7,6 +7,7 @@ import {
   createCipheriv,
   createDecipheriv
 } from "node:crypto";
+import { accountId } from "../../lib/accounts.js";
 
 function getFirebaseApp() {
   if (getApps().length > 0) return getApps()[0];
@@ -83,7 +84,8 @@ export default async function handler(req, res) {
     }
 
     const decoded = await getAuth(app).verifyIdToken(match[1]);
-    const uid = decoded.uid;
+    const uid = accountId(decoded.uid, req.query.account);
+    if (!uid) return res.status(400).json({ success: false, error: "Invalid account" });
     const keyRef = getDatabase(app).ref(`merchantApiKeys/${uid}`);
     const existing = (await keyRef.get()).val();
 
