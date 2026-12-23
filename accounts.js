@@ -1,0 +1,149 @@
+// Har Gmail ka ek box: Gmail, API key aur receiving UPI ID. Max 5.
+(() => {
+  const $ = (id) => document.getElementById(id);
+  let list = [], max = 5, adding = null, run = 0;
+  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+  const btn = (text, cls, fn) => { const b = el("button", "btn " + cls, text); b.type = "button"; b.onclick = async () => { b.disabled = true; try { await fn(b); } finally { b.disabled = false; } }; return b; };
+  const token = async () => (await import("/firebase.js?v=2")).auth.currentUser.getIdToken();
+  async function call(url, method = "GET", body) {
+    const r = await fetch(url, { method, headers: { Authorization: "Bearer " + await token(), "Content-Type": "application/json" }, body: body && JSON.stringify(body) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || !d.success) throw new Error(d.error || d.message || "Request failed");
+    return d;
+  }
+  // Gmail logo: page ke Google button wale icon ki copy
+  const gmailIcon = () => $("gmailConnect").querySelector("svg").cloneNode(true);
+  const freeSlot = () => list.find((a) => !a.email)?.account || null;
+  const say = (text) => ($("gmailStatus").textContent = text || "");
+  const name = (n) => list.find((a) => a.account === (n || 1))?.email || "Account " + (n || 1);
+
+  function openConnect(slot) {
+    adding = slot; say("");
+    window.erenShow("gmail");
+    drawGmail();
+  }
+
+  async function disconnect(a) {
+    const extra = a.account > 1;
+    const ok = await window.confirmBox({ title: "Disconnect " + a.email + "?", text: extra ? "Its API key and UPI ID are removed too." : "Verification will not work until you connect again.", ok: "Disconnect" });
+    if (!ok) return;
+    try { await call("/api/gmail/disconnect?account=" + a.account, "POST"); await load(); say("Gmail disconnected."); }
+    catch (e) { say(e.message); }
+  }
+
+  function drawGmail() {
+    const connected = list.filter((a) => a.email);
+    $("gmList").replaceChildren(...connected.map((a) => {
+      const row = el("div", "gm-row"), who = el("div", "gm-who");
+      who.append(gmailIcon(), el("strong", null, a.email), el("small", null, a.method === "password" ? "App Password" : "Google"));
+      row.append(who, btn("Disconnect", "btn-sm btn-danger", () => disconnect(a)));
+      return row;
+    }));
+    const slot = adding || (connected.length ? null : freeSlot());
+    $("gmailEmpty").classList.toggle("hidden", !slot);
+    $("gmMore").classList.toggle("hidden", Boolean(slot) || !freeSlot() || connected.length >= max);
+  }
+
+  function keyPart(a) {
+    const box = el("div"), out = el("p", "status");
+    const input = el("input", "key-box"); input.type = "password"; input.readOnly = true; input.setAttribute("aria-label", "API key");
+    const actions = el("div", "dashboard-actions");
+    const draw = () => {
+      input.value = a.apiKey || ""; input.type = "password"; input.hidden = !a.apiKey;
+      const make = btn(a.apiKey ? "Generate new key" : "Generate API key", "btn-primary", async () => {
+        if (a.apiKey && !(await window.confirmBox())) return;
+        try { a.apiKey = (await call("/api/merchant/key?account=" + a.account, "POST", {})).apiKey; draw(); out.textContent = "New API key ready."; changed(); }
+        catch (e) { out.textContent = e.message; }
+      });
+      actions.replaceChildren(...(a.apiKey ? [
+        btn("Show key", "", (b) => { const show = input.type === "password"; input.type = show ? "text" : "password"; b.textContent = show ? "Hide key" : "Show key"; }),
+        btn("Copy key", "", async () => { try { await navigator.clipboard.writeText(a.apiKey); out.textContent = "API key copied."; } catch { out.textContent = "Copy failed. Tap Show key."; } }),
+      ] : []), make);
+    };
+    draw();
+    box.append(input, actions, out);
+    return box;
+  }
+
+  function upiPart(a) {
+    const box = el("div", "upi-part"), out = el("p", "status");
+    const field = (label, value, hint) => { const l = el("label", "field"), i = el("input", "in"); i.value = value || ""; i.placeholder = hint; i.autocomplete = "off"; l.append(el("span", null, label), i); return [l, i]; };
+    const [l1, id] = field("Receiving UPI ID", a.upi?.id, "yourname@fam");
+    const [l2, payee] = field("Payee name (optional)", a.upi?.name, "My Store");
+    const actions = el("div", "dashboard-actions");
+    actions.append(btn("Save UPI ID", "btn-primary btn-sm", async () => {
+      try { a.upi = (await call("/api/merchant/upi?account=" + a.account, "PUT", { upi_id: id.value.trim(), name: payee.value.trim() })).upi; out.textContent = "UPI ID saved."; changed(); }
+      catch (e) { out.textContent = e.message; }
+    }));
+    box.append(l1, l2, actions, out);
+    return box;
+  }
+
+  function drawBoxes() {
+    let shown = list.filter((a) => a.used);
+    if (!shown.length) shown = list.slice(0, 1);
+    $("acctList").replaceChildren(...shown.map((a) => {
+      const card = el("div", "card"), head = el("div", "acct-head");
+      head.append(el("div", "card-title", "API key"));
+      if (a.email) { const g = el("div", "acct-mail"); g.append(gmailIcon(), el("span", null, a.email)); head.append(g); }
+      else head.append(btn("Connect Gmail", "btn-sm", () => openConnect(a.account)));
+      card.append(head, keyPart(a), upiPart(a));
+      return card;
+    }));
+    $("acctMore").classList.toggle("hidden", !freeSlot() || !list.some((a) => a.email));
+  }
+
+  // Dropdown (Test payment, Invoices) aur overview ko update karo
+  function changed() {
+    document.querySelectorAll(".acct-pick").forEach((s) => {
+      const old = s.value;
+      s.replaceChildren(...list.filter((a) => a.used || a.account === 1).map((a) => new Option(name(a.account), a.account)));
+      if ([...s.options].some((o) => o.value === old)) s.value = old;
+    });
+    document.dispatchEvent(new Event("eren:accounts"));
+  }
+
+  async function load() {
+    const mine = ++run;
+    try {
+      const d = await call("/api/gmail/accounts");
+      await Promise.all(d.accounts.filter((a) => a.used || a.account === 1).map(async (a) => {
+        a.apiKey = (await call("/api/merchant/key?account=" + a.account)).apiKey || null;
+      }));
+      if (mine !== run) return;
+      list = d.accounts; max = d.max; adding = null;
+      drawGmail(); drawBoxes(); changed();
+    } catch (e) { say(e.message); }
+  }
+
+  function clear() {
+    run++; list = []; adding = null; say("");
+    ["acctList", "gmList"].forEach((id) => $(id).replaceChildren());
+    changed();
+  }
+
+  $("gmMore").onclick = $("acctMore").onclick = () => openConnect(freeSlot());
+  $("gmailConnect").onclick = async () => {
+    say("Opening Google…");
+    try { location.href = (await call("/api/gmail/start?account=" + (adding || freeSlot() || 1), "POST")).url; }
+    catch (e) { say(e.message); }
+  };
+  $("apSave").onclick = async () => {
+    const b = $("apSave");
+    b.disabled = true; say("Checking with Gmail…");
+    try {
+      await call("/api/gmail/password?account=" + (adding || freeSlot() || 1), "POST", { email: $("apEmail").value, password: $("apPass").value });
+      $("apEmail").value = $("apPass").value = "";
+      await load(); say("Gmail connected.");
+    } catch (e) { say(e.message); }
+    b.disabled = false;
+  };
+
+  const gm = new URLSearchParams(location.search).get("gmail");
+  if (gm) {
+    say({ connected: "Gmail connected.", denied: "You cancelled the Gmail permission.", noscope: "Please allow the Gmail read permission to connect.", duplicate: "This Gmail is already connected.", error: "Could not connect Gmail. Please try again." }[gm]);
+    history.replaceState(null, "", location.pathname + location.hash);
+  }
+
+  window.erenAccounts = { load, clear, name, all: () => list, key: (n) => list.find((a) => a.account === Number(n || 1))?.apiKey || "" };
+})();
