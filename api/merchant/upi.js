@@ -2,6 +2,8 @@ import { getAuth } from "firebase-admin/auth";
 import { getDatabase } from "firebase-admin/database";
 import { getFirebaseApp } from "../../lib/firebase.js";
 
+import { accountId } from "../../lib/accounts.js";
+
 const UPI_ID = /^[a-zA-Z0-9.\-_]{2,100}@[a-zA-Z]{2,64}$/;
 
 export default async function handler(req, res) {
@@ -21,7 +23,9 @@ export default async function handler(req, res) {
     }
 
     const decoded = await getAuth(app).verifyIdToken(match[1]);
-    const ref = getDatabase(app).ref(`merchantSettings/${decoded.uid}/upi`);
+    const acct = accountId(decoded.uid, req.query.account);
+    if (!acct) return res.status(400).json({ success: false, error: "Invalid account" });
+    const ref = getDatabase(app).ref(`merchantSettings/${acct}/upi`);
 
     if (req.method === "GET") {
       const v = (await ref.get()).val();
