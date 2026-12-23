@@ -10,15 +10,15 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap"></noscript>
-<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/style.css?v=2">
 <style>
 *{-webkit-tap-highlight-color:transparent}
 .btn,.tab{position:relative;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;--spin:var(--brand)}
-.btn-primary{--spin:#fff}
+.btn-primary{--spin:#1c0d05}
 .btn.tapped,.tab.tapped{color:transparent!important;pointer-events:none}
 .btn.tapped>*,.tab.tapped>*{visibility:hidden}
 .btn.tapped::after,.tab.tapped::after{content:"";position:absolute;left:50%;top:50%;width:15px;height:15px;margin:-7.5px 0 0 -7.5px;border:2px solid var(--spin);border-right-color:transparent;border-radius:50%;animation:spin .5s linear infinite}
-header{backdrop-filter:none;-webkit-backdrop-filter:none;background:#f7f6ff}
+header{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--bg)}
 #topbar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--brand);z-index:60;opacity:0;transition:width 2.5s cubic-bezier(.1,.7,.2,1),opacity .2s}
 #topbar.on{width:85%;opacity:1}
 .phead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}
@@ -61,7 +61,7 @@ let auth,onAuthStateChanged;
 // Firebase loads right after the page, so the page itself opens fast
 const fbReady=new Promise(res=>{
   const go=async()=>{
-    const m=await import("./firebase.js");
+    const m=await import("/firebase.js?v=2");
     ({auth,onAuthStateChanged}=m);
     res();
   };
