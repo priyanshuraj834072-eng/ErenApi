@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="/style.css?v=4">
 <link rel="stylesheet" href="/ui.css?v=5">
-<link rel="stylesheet" href="/ui4.css?v=4">
+<link rel="stylesheet" href="/ui4.css?v=5">
 </head>
 <body>
 <div id="topbar"></div>
@@ -464,6 +464,7 @@ async function loadDash(){
     const d=await r.json().catch(()=>({}));
     if(!r.ok||!d.success)throw new Error(d.error||"Could not load payments");
     renderStats(d.stats);renderPayments(d.payments);renderOrders(d.orders);
+    document.dispatchEvent(new CustomEvent("eren:data",{detail:d}));
   }catch(e){paymentsList.textContent=e.message||"Could not load payments";}
 }
 $("refreshDash").addEventListener("click",loadDash);
@@ -856,7 +857,8 @@ const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.targ
 document.querySelectorAll(".step,.head").forEach(x=>{x.classList.add("rv");io.observe(x);});
 </script>
 <script src="/accounts.js?v=1"></script>
-<script src="/dash.js?v=4"></script>
+<script src="/dash.js?v=5"></script>
+<script src="/home.js?v=1"></script>
 <script src="/pages.js?v=4"></script>
 <script src="/icons.js?v=3"></script>
 </body>
