@@ -1,0 +1,21 @@
+/* UI v4: black + blue dashboard, section icons. Hatana ho to link hata do. */
+body.app:not([data-route=docs]){background:#08090d}
+#dashboard{--bg:#08090d;--card:#12151e;--ink:#eef1fa;--muted:#939bb3;--line:#252a3a;--brand:#3d6bff;--brand-d:#9db4ff;--brand-l:rgba(61,107,255,.16);color-scheme:dark}
+#dashboard .side{background:#0d0f16;border-right:1px solid var(--line)}
+#dashboard .side [aria-current=true]{background:#3d6bff}
+.side .logo span{color:#5b84ff}
+#dashboard .card,#dashboard .stat{border:1px solid var(--line);box-shadow:none}
+#dashboard .in,#dashboard .key-box{background:#0b0d13}
+#dashboard .btn-primary:hover{background:#2f59e0;border-color:#2f59e0}
+#dashboard .btn-danger{color:#ff8a94;border-color:#4a2630}
+#dashboard .pr .amt b{color:#3ddc97}#dashboard .b-paid{background:rgba(61,220,151,.14);color:#3ddc97}
+#dashboard .stats .stat:last-child{background:linear-gradient(135deg,#2448d8,#3d6bff)}
+#dashboard .stat:last-child :is(span,small){color:#dbe4ff}
+
+.ic-h{display:flex;align-items:center;gap:12px}
+.ic{width:38px;height:38px;flex:none;border-radius:11px;display:grid;place-items:center;background:var(--brand-l);color:var(--brand-d)}
+.ic svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.step>.ic{margin-bottom:14px}
+.step>b+h3{margin-top:0}
+.fp{height:28px;width:auto;margin-left:auto}
+.p-top .fp,#authSub .fp,.head h2 .fp{height:20px;margin-left:8px;vertical-align:middle}
