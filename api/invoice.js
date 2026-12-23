@@ -6,6 +6,8 @@ import { parseFamPayEmail } from "../lib/emailParser.js";
 import { searchPaymentEmails, GmailNotConnectedError } from "../lib/gmail.js";
 import { subscriptionActive } from "../lib/orders.js";
 
+import { accountId, ownerOf, slotOf } from "../lib/accounts.js";
+
 const send = (res, status, body) => res.status(status).json(body);
 const fail = (res, status, message) => send(res, status, { success: false, message });
 const statusOf = (v) => v.status === "pending" && Date.now() > v.expiresAt ? "expired" : v.status;
@@ -47,8 +49,8 @@ export default async function handler(req, res) {
         // only payments made after the invoice was created (emails show minutes only)
         if (!p.date || Date.parse(p.date) < inv.createdAt - 120000) continue;
         const key = String(p.transactionId || p.utr).replace(/[.#$/\[\]]/g, "_");
-        const tx = await db.ref(`verifiedPayments/${inv.uid}/${key}`).transaction((c) => c ? undefined : {
-          verifiedAt: now, amount: p.amount, utr: p.utr, transactionId: p.transactionId,
+        const tx = await db.ref(`verifiedPayments/${ownerOf(inv.uid)}/${key}`).transaction((c) => c ? undefined : {
+          verifiedAt: now, account: slotOf(inv.uid), amount: p.amount, utr: p.utr, transactionId: p.transactionId,
           senderName: p.senderName, paymentDate: p.date, source: "invoice"
         });
         if (!tx.committed) return fail(res, 400, "This payment was already used");
@@ -77,12 +79,14 @@ export default async function handler(req, res) {
     const days = [1, 7, 30].includes(Number(body.days)) ? Number(body.days) : 7;
     if (!(amount >= 1 && amount <= 100000)) return fail(res, 400, "Amount must be from 1 to 100000");
     if (!title) return fail(res, 400, "Write what the payment is for");
-    const upi = (await db.ref(`merchantSettings/${uid}/upi`).get()).val();
+    const acct = accountId(uid, body.account);
+    if (!acct) return fail(res, 400, "Invalid account");
+    const upi = (await db.ref(`merchantSettings/${acct}/upi`).get()).val();
     if (!upi?.id) return fail(res, 400, "Save your UPI ID first");
 
     const newId = randomBytes(12).toString("hex"), now = Date.now();
     await db.ref().update({
-      [`invoices/${newId}`]: { uid, amount, title, customer: String(body.customer || "").trim().slice(0, 50) || null,
+      [`invoices/${newId}`]: { uid: acct, amount, title, customer: String(body.customer || "").trim().slice(0, 50) || null,
         upi: upi.id, payee: upi.name || user.name || null, status: "pending", createdAt: now, expiresAt: now + days * 86400000 },
       [`merchantInvoices/${uid}/${newId}`]: true
     });
