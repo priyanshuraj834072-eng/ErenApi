@@ -4,6 +4,8 @@ import { authenticateApiKey } from "../../../lib/apiKey.js";
 import { checkOrder, orderJson, subscriptionActive } from "../../../lib/orders.js";
 import { searchRecentPaymentEmails, GmailNotConnectedError } from "../../../lib/gmail.js";
 
+import { ownerOf } from "../../../lib/accounts.js";
+
 function reply(res, status, body) {
   res.setHeader("Cache-Control", "no-store");
   return res.status(status).json(body);
@@ -21,7 +23,7 @@ export default async function handler(req, res) {
     const uid = await authenticateApiKey(req, db);
     if (!uid) return reply(res, 401, { success: false, message: "Invalid API key" });
 
-    if (!(await subscriptionActive(db, uid))) {
+    if (!(await subscriptionActive(db, ownerOf(uid)))) {
       return reply(res, 402, { success: false, message: "Subscription inactive. Renew to keep checking orders." });
     }
 
