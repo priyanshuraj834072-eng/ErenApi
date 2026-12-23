@@ -56,3 +56,4 @@ section{padding:56px 0}
 .stage .float{display:none}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.paper{padding-bottom:60px}
