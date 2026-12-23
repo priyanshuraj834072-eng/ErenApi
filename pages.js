@@ -11,30 +11,19 @@
   }
   const needKey = (out) => key() ? false : (out.textContent = "Create your API key first (API key page).", true);
 
-  let timer, current;
+  let paid = null; // amount of the QR on screen
   $("tpGo").onclick = async () => {
-    const out = $("tpStatus"), btn = $("tpGo");
+    const out = $("tpStatus"), btn = $("tpGo"), amount = Number($("tpAmt").value);
     if (needKey(out)) return;
-    clearTimeout(timer); $("tpBox").hidden = true; btn.disabled = true; out.textContent = "Creating QR…";
+    if (!(amount > 0)) return (out.textContent = "Enter an amount.");
+    paid = null; $("tpBox").hidden = true; btn.disabled = true; out.textContent = "Creating QR…";
     try {
-      const o = await call("/api/v1/orders", key(), { amount: Number($("tpAmt").value) });
-      current = o.order_id;
-      $("tpImg").src = o.qr_url; $("tpPay").textContent = "Pay exactly ₹" + o.pay_amount.toFixed(2); $("tpBox").hidden = false;
-      out.textContent = "Waiting for payment…";
-      const poll = async () => {
-        const id = o.order_id;
-        try {
-          const s = await call("/api/v1/orders/" + id, key());
-          if (id !== current) return;
-          if (s.status !== "pending") {
-            out.textContent = s.status === "paid" ? "✅ Payment received from " + (s.payment.sender_name || "customer") : s.message;
-            $("tpBox").hidden = true; return;
-          }
-          out.textContent = "Waiting for payment… " + s.expires_in_seconds + "s left";
-        } catch (e) { if (id !== current) return; out.textContent = e.message; }
-        if (Date.now() < Date.parse(o.expires_at) + 60000) timer = setTimeout(poll, 5000);
-      };
-      timer = setTimeout(poll, 5000);
+      const r = await fetch("/api/v1/qr?format=png&amount=" + amount, { headers: { Authorization: "Bearer " + key() } });
+      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).message || "Could not create the QR");
+      URL.revokeObjectURL($("tpImg").src);
+      $("tpImg").src = URL.createObjectURL(await r.blob());
+      paid = amount; $("tpPay").textContent = "Pay ₹" + amount.toFixed(2); $("tpBox").hidden = false;
+      out.textContent = "After paying, enter the UTR below.";
     } catch (e) { out.textContent = e.message; }
     btn.disabled = false;
   };
@@ -45,37 +34,51 @@
     if (!v) return (out.textContent = "Enter a UTR or transaction ID.");
     btn.disabled = true; out.textContent = "Checking your inbox…";
     try {
-      const d = await call("/api/v1/payment/verify", key(), /^\d+$/.test(v) ? { utr: v } : { transaction_id: v });
+      const body = /^\d+$/.test(v) ? { utr: v } : { transaction_id: v };
+      if (paid) body.amount = paid;
+      const d = await call("/api/v1/payment/verify", key(), body);
       out.textContent = (d.already_verified ? "⚠️ " : d.received ? "✅ " : "❌ ") + d.message + (d.received ? " ₹" + d.amount : "");
     } catch (e) { out.textContent = e.message; }
     btn.disabled = false;
   };
 
   const el = (tag, text, cls) => { const n = document.createElement(tag); n.textContent = text ?? ""; if (cls) n.className = cls; return n; };
-  const day = (p) => new Date(p.date || p.verified_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" });
-  const num = (p) => "INV-" + String(p.id).slice(-8).toUpperCase();
+  const token = async () => (await import("/firebase.js?v=2")).auth.currentUser.getIdToken();
 
-  function open(p) {
-    const sheet = $("invSheet"), rows = el("div");
-    [["Invoice no", num(p)], ["Date", day(p)], ["Received from", p.sender_name || "Not available"], ["UTR", p.utr || "-"], ["Transaction ID", p.transaction_id || "-"], ["Amount paid", "₹" + Number(p.amount).toFixed(2)]]
-      .forEach(([k, v]) => { const r = el("div", "", "kv"); r.append(el("span", k, "label"), el("strong", v)); rows.append(r); });
-    const print = el("button", "Print / Save PDF", "btn btn-primary wide noprint"); print.onclick = () => window.print();
-    sheet.replaceChildren(el("div", "Payment receipt", "card-title"), rows, print);
-    sheet.hidden = false; scrollTo(0, 0);
+  async function share(id, btn) {
+    const url = location.origin + "/pay.html?id=" + id;
+    try {
+      if (navigator.share) await navigator.share({ url });
+      else { await navigator.clipboard.writeText(url); btn.textContent = "Link copied"; }
+    } catch {}
   }
 
   async function load() {
     const list = $("invList");
-    $("invSheet").hidden = true; list.replaceChildren(el("p", "Loading…", "pempty"));
     try {
-      const { auth } = await import("/firebase.js?v=2");
-      const { payments } = await call("/api/merchant/payments", await auth.currentUser.getIdToken());
-      list.replaceChildren(...(payments.length ? payments.map((p) => {
-        const b = el("button", "", "step-row");
-        b.type = "button"; b.append(el("b", "₹" + p.amount), el("small", num(p) + " · " + day(p)), el("span", "View"));
-        b.onclick = () => open(p); return b;
-      }) : [el("p", "No verified payments yet.", "pempty")]));
+      const { invoices } = await call("/api/invoice", await token());
+      const paid = invoices.filter((i) => i.status === "paid");
+      $("invPaid").textContent = paid.length;
+      $("invWait").textContent = invoices.filter((i) => i.status === "pending").length;
+      list.replaceChildren(...(invoices.length ? invoices.map((i) => {
+        const row = el("div", "", "pr"), left = el("div", "", "inf"), b = el("button", "Share link", "btn btn-sm");
+        left.append(el("strong", "₹" + i.amount + " · " + i.title), el("small", [i.customer, i.status].filter(Boolean).join(" · ")));
+        b.type = "button"; b.onclick = () => share(i.id, b);
+        row.append(left, b); return row;
+      }) : [el("p", "No invoices yet.", "pempty")]));
     } catch (e) { list.replaceChildren(el("p", e.message, "pempty")); }
   }
+
+  $("invGo").onclick = async () => {
+    const out = $("invStatus"), btn = $("invGo");
+    btn.disabled = true; out.textContent = "Creating…";
+    try {
+      const d = await call("/api/invoice", await token(), { amount: $("invAmt").value, title: $("invTitle").value, customer: $("invCust").value, days: $("invDays").value });
+      out.textContent = "Invoice created. Share the link from the list.";
+      $("invAmt").value = $("invTitle").value = $("invCust").value = "";
+      await load(); share(d.id, out);
+    } catch (e) { out.textContent = e.message; }
+    btn.disabled = false;
+  };
   document.querySelector('[data-v="inv"]').addEventListener("click", load);
 })();

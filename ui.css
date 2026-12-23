@@ -95,3 +95,4 @@ body.app:not([data-route=docs]) #get-started{padding:0!important}
 #gmailConnect .gm-i{width:20px;height:16px}
 #invList small{color:var(--muted);font-weight:500}
 @media print{body *{visibility:hidden}#invSheet,#invSheet *{visibility:visible}#invSheet{position:absolute;left:0;top:0;width:100%;box-shadow:none!important}.noprint{display:none!important}}
+.inf{display:flex;flex-direction:column;min-width:0}

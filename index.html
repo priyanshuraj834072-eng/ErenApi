@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="/style.css?v=4">
-<link rel="stylesheet" href="/ui.css?v=4">
+<link rel="stylesheet" href="/ui.css?v=5">
 </head>
 <body>
 <div id="topbar"></div>
@@ -94,6 +94,7 @@
 <button class="btn wide" id="startButton" type="button"><svg class="gi" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>Continue with Google</span></button>
 <div class="or">or with email</div>
 <form id="authForm" novalidate>
+<label class="field" id="auNameRow" hidden><span>Your name</span><input class="in" id="auName" autocomplete="name" maxlength="50"></label>
 <label class="field"><span>Email</span><input class="in" id="auEmail" type="email" autocomplete="email" placeholder="you@example.com" required></label>
 <label class="field" id="auCodeRow" hidden><span>6 digit code</span><input class="in" id="auCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
 <label class="field" id="auPassRow"><span id="auPassLabel">Password</span><input class="in" id="auPass" type="password" autocomplete="current-password" minlength="8"></label>
@@ -185,7 +186,7 @@
 
 <div class="view" data-view="test" hidden>
 <div class="card"><div class="card-title">1. Generate a QR</div>
-<p class="note">Creates a real order. Uses your saved UPI ID and API key.</p>
+<p class="note">A QR for exactly this amount, paid to your saved UPI ID.</p>
 <label class="field"><span>Amount (₹)</span><input class="in" id="tpAmt" inputmode="decimal" value="1"></label>
 <button class="btn btn-primary wide" id="tpGo" type="button">Generate QR</button>
 <div id="tpBox" class="tp" hidden><img id="tpImg" alt="UPI QR code"><b id="tpPay"></b></div>
@@ -198,8 +199,14 @@
 </div>
 
 <div class="view" data-view="inv" hidden>
-<div class="card" id="invSheet" hidden></div>
-<div class="card"><div class="card-title">Invoices</div><p class="note">One for each verified payment (latest 50).</p><div id="invList"></div></div>
+<div class="stats" style="margin-bottom:16px"><div class="card"><small>Paid</small><div class="card-title" id="invPaid">0</div></div><div class="card"><small>Waiting</small><div class="card-title" id="invWait">0</div></div></div>
+<div class="card"><div class="card-title">New invoice</div><p class="note">Creates a payment link you can share anywhere.</p>
+<label class="field"><span>Amount (₹)</span><input class="in" id="invAmt" inputmode="decimal" placeholder="499"></label>
+<label class="field"><span>What is it for?</span><input class="in" id="invTitle" maxlength="80" placeholder="Premium plan, 1 month"></label>
+<label class="field"><span>Customer name (optional)</span><input class="in" id="invCust" maxlength="50"></label>
+<label class="field"><span>Link expires</span><select class="in" id="invDays"><option value="1">In 1 day</option><option value="7" selected>In 7 days</option><option value="30">In 30 days</option></select></label>
+<button class="btn btn-primary wide" id="invGo" type="button">Create invoice link</button><p class="status" id="invStatus" role="status"></p></div>
+<div class="card"><div class="card-title">Your invoices</div><div id="invList"></div></div>
 </div>
 
 <div class="view" data-view="key">
@@ -618,7 +625,7 @@ const MODES={
 function setMode(m){
   mode=m;codeSent=false;const[t,sb,b,sw]=MODES[m];
   $("authTitle").textContent=t;$("authSub").textContent=sb;auSubmit.textContent=b;$("auSwitch").innerHTML=sw;
-  $("auPassRow").hidden=m==="forgot";$("auShow").parentElement.hidden=m==="forgot";
+  $("auNameRow").hidden=m!=="signup";$("auPassRow").hidden=m==="forgot";$("auShow").parentElement.hidden=m==="forgot";
   $("auCodeRow").hidden=true;$("auForgotRow").hidden=m!=="login";
   $("auPassLabel").textContent="Password";auPass.value=auCode.value="";auEmail.readOnly=false;
   auPass.autocomplete=m==="login"?"current-password":"new-password";status.textContent="";
@@ -662,10 +669,17 @@ $("authForm").addEventListener("submit",async e=>{
       await authPost("reset",{email,code:auCode.value.trim(),password});
       location.hash="#login";setTimeout(()=>{status.textContent="Password changed. Sign in now.";},50);
     }else{
+      const fullName=$("auName").value.trim();
+      if(mode==="signup"&&!fullName){status.textContent="Enter your name.";return;}
       const fn=mode==="signup"?createUserWithEmailAndPassword:signInWithEmailAndPassword;
       const {user}=await fn(auth,email,password);
       auPass.value="";status.textContent="";
-      if(mode==="signup")await saveMerchant(user);
+      if(mode==="signup"){
+        const {updateProfile}=await import("https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js");
+        await updateProfile(user,{displayName:fullName});
+        accountEmail.textContent=fullName;$("avatar").textContent=fullName.charAt(0).toUpperCase();
+        await saveMerchant(user);
+      }
     }
   }catch(err){fail(err);}
   finally{auSubmit.disabled=false;}
@@ -679,8 +693,8 @@ function setNav(inn){
 function showSignedInUser(user){
   setNav(true);
   signinCard.classList.add("hidden");dashboard.classList.remove("hidden");
-  accountEmail.textContent=user.email||"Email unavailable";
-  $("avatar").textContent=(user.email||"?").charAt(0).toUpperCase();
+  accountEmail.textContent=user.displayName||user.email||"Account";
+  $("avatar").textContent=(user.displayName||user.email||"?").charAt(0).toUpperCase();
   status.textContent="";
 }
 function showSignedOut(){
@@ -989,6 +1003,6 @@ const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.targ
 document.querySelectorAll(".step,.head").forEach(x=>{x.classList.add("rv");io.observe(x);});
 </script>
 <script src="/dash.js?v=3"></script>
-<script src="/pages.js?v=1"></script>
+<script src="/pages.js?v=3"></script>
 </body>
 </html>

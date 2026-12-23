@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Pay invoice · ErenApi</title>
+<style>
+*{box-sizing:border-box;margin:0}body{font-family:system-ui,sans-serif;background:#f3f4fb;color:#141632;display:grid;place-items:center;min-height:100vh;padding:16px}
+main{background:#fff;width:min(380px,100%);border-radius:22px;padding:24px;text-align:center;display:grid;gap:12px;box-shadow:0 20px 50px -25px #17163a55}
+h1{font-size:40px}img{width:220px;margin:auto}[hidden]{display:none!important}
+input,button,.a{width:100%;padding:13px;border-radius:12px;border:1px solid #e6e7f2;font-size:16px;text-align:center}
+button,.a{background:#4f46e5;color:#fff;font-weight:700;border:0;text-decoration:none;display:block}.a{background:#17163a}p{color:#676b89}
+</style></head><body>
+<main><p id="payee"></p><p id="title">Loading…</p><h1 id="amt"></h1>
+<div id="pay" hidden style="display:grid;gap:12px"><img id="qr" alt="UPI QR code"><a class="a" id="link">Open UPI app</a>
+<input id="utr" placeholder="UTR / transaction ID after paying"><button id="go">Confirm payment</button></div>
+<p id="msg" role="status"></p></main>
+<script>
+const $=id=>document.getElementById(id),api="/api/invoice?id="+encodeURIComponent(new URLSearchParams(location.search).get("id")||"");
+const done=s=>{$("pay").hidden=true;$("msg").textContent=s==="paid"?"✅ Paid. Thank you!":"This invoice has expired.";};
+fetch(api).then(r=>r.json()).then(d=>{
+  if(!d.success){$("title").textContent=d.message;return;}
+  $("payee").textContent="Pay to "+(d.payee||d.upi);$("title").textContent=d.title;$("amt").textContent="₹"+d.amount;
+  if(d.status!=="pending")return done(d.status);
+  const q=new URLSearchParams({upi_id:d.upi,amount:d.amount,format:"png"});if(d.payee)q.set("name",d.payee);
+  $("qr").src="/api/v1/qr?"+q;
+  $("link").href="upi://pay?pa="+encodeURIComponent(d.upi)+"&am="+d.amount+"&cu=INR";
+  $("pay").hidden=false;
+}).catch(()=>{$("title").textContent="Could not load. Refresh the page.";});
+$("go").onclick=async()=>{
+  $("go").disabled=true;$("msg").textContent="Checking…";
+  try{const d=await(await fetch(api,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({utr:$("utr").value})})).json();
+    if(d.success)done("paid");else $("msg").textContent=d.message;}
+  catch{$("msg").textContent="Network problem. Try again.";}
+  $("go").disabled=false;
+};
+</script></body></html>
