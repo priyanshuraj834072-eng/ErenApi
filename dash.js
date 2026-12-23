@@ -11,7 +11,7 @@
   tabs.forEach((b) => (b.onclick = () => show(b.dataset.v)));
   $("menu").onclick = () => menu(true);
   $("shade").onclick = () => menu(false);
-  root.querySelector('a[href="#docs"]').onclick = () => menu(false);
+  root.querySelector('a[href="#docs"]').onclick = () => { menu(false); };
 
   $("apSave").onclick = async () => {
     const out = $("gmailStatus"), btn = $("apSave");
