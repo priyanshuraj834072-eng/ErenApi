@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="/style.css?v=4">
-<link rel="stylesheet" href="/ui.css?v=3">
+<link rel="stylesheet" href="/ui.css?v=4">
 </head>
 <body>
 <div id="topbar"></div>
@@ -116,6 +116,8 @@
 <button type="button" data-v="upi">UPI ID</button>
 <button type="button" data-v="pay">Payments</button>
 <button type="button" data-v="orders">Orders</button>
+<button type="button" data-v="test">Test payment</button>
+<button type="button" data-v="inv">Invoices</button>
 <small>Developers</small>
 <button type="button" data-v="key">API key</button>
 <a href="#docs">API docs</a>
@@ -157,8 +159,10 @@
 <label class="field"><span>App Password</span><input class="in" id="apPass" type="password" autocomplete="off" placeholder="16 letters"></label>
 <button class="btn btn-primary wide" id="apSave" type="button">Connect with App Password</button></div>
 <div class="card"><div class="card-title">Option 2 · Sign in with Google</div>
-<p class="note">Read-only access. While the app is in testing mode, connect again every 7 days.</p>
-<button class="btn wide" id="gmailConnect" type="button"><span>Connect Gmail</span></button></div>
+<p class="note">One click, read-only access.</p>
+<ul class="ticks"><li>Sign in on Google’s page and allow read-only access.</li><li>No password is shared with us.</li><li>We can never send, delete or change your emails.</li></ul>
+<p class="note">While the app is in testing mode, connect again every 7 days.</p>
+<button class="btn wide" id="gmailConnect" type="button"><svg class="gm-i" viewBox="0 0 52 42" aria-hidden="true"><path fill="#4285F4" d="M3.5 42H12V21.5L0 12.5v26C0 40.4 1.6 42 3.5 42z"/><path fill="#34A853" d="M40 42h8.5c1.9 0 3.5-1.6 3.5-3.5v-26l-12 9V42z"/><path fill="#FBBC04" d="M40 3.5v18l12-9V7c0-4.4-5-6.9-8.5-4.3L40 3.5z"/><path fill="#EA4335" d="M12 21.5v-18L26 14 40 3.5v18L26 32 12 21.5z"/><path fill="#C5221F" d="M0 7v5.5l12 9v-18L8.5 2.7C5 0.1 0 2.6 0 7z"/></svg><span>Connect Gmail</span></button></div>
 </div>
 </div>
 
@@ -177,6 +181,25 @@
 </div>
 <p id="upiStatus" class="status" role="status" aria-live="polite"></p>
 </div>
+</div>
+
+<div class="view" data-view="test" hidden>
+<div class="card"><div class="card-title">1. Generate a QR</div>
+<p class="note">Creates a real order. Uses your saved UPI ID and API key.</p>
+<label class="field"><span>Amount (₹)</span><input class="in" id="tpAmt" inputmode="decimal" value="1"></label>
+<button class="btn btn-primary wide" id="tpGo" type="button">Generate QR</button>
+<div id="tpBox" class="tp" hidden><img id="tpImg" alt="UPI QR code"><b id="tpPay"></b></div>
+<p class="status" id="tpStatus" role="status"></p></div>
+<div class="card"><div class="card-title">2. Verify by UTR</div>
+<p class="note">Enter the UTR or FamPay transaction ID after paying.</p>
+<label class="field"><span>UTR / Txn ID</span><input class="in" id="tpUtr" placeholder="12 digit UTR or FMPIB…"></label>
+<button class="btn btn-primary wide" id="tpVerify" type="button">Verify payment</button>
+<p class="status" id="tpResult" role="status"></p></div>
+</div>
+
+<div class="view" data-view="inv" hidden>
+<div class="card" id="invSheet" hidden></div>
+<div class="card"><div class="card-title">Invoices</div><p class="note">One for each verified payment (latest 50).</p><div id="invList"></div></div>
 </div>
 
 <div class="view" data-view="key">
@@ -224,7 +247,7 @@
 </div>
 <textarea id="allDocs" class="in hidden" rows="10" readonly style="margin-top:12px"></textarea></div>
 
-<div class="jump" id="jump"><button type="button" data-j="d-verify">Verify</button><button type="button" data-j="d-orders">Orders</button><button type="button" data-j="d-qr">QR</button><button type="button" data-j="d-try">Try it live</button></div>
+<div class="jump" id="jump"><button type="button" data-j="d-verify">Verify</button><button type="button" data-j="d-orders">Orders</button><button type="button" data-j="d-qr">QR</button></div>
 <div class="panel" id="d-verify">
 <h2>Verify a payment</h2>
 <p>Send a UTR or a transaction ID. Add the amount if it must match exactly.</p>
@@ -348,28 +371,7 @@
 <code class="block" id="qrSavedDoc"></code>
 </div>
 
-<div class="try" id="d-try">
-<div class="panel">
-<h2>Try it live</h2>
-<p style="margin-bottom:14px">Use your own key. Don't paste it on a shared computer.</p>
-<label class="field"><span>API key</span><input class="in" id="tcKey" type="password" autocomplete="off" placeholder="er_live_..."></label>
-<label class="field"><span>Transaction ID (optional)</span><input class="in" id="tcTid" placeholder="FMPIB2048117735"></label>
-<label class="field"><span>UTR (optional)</span><input class="in" id="tcUtr" placeholder="428917305561"></label>
-<label class="field"><span>Amount (optional)</span><input class="in" id="tcAmt" inputmode="decimal" placeholder="250"></label>
-<button class="btn btn-primary" id="tcSend" type="button">Send request</button>
-</div>
-<div class="panel"><div class="sub" style="margin-top:0">Response</div><pre class="block out" id="tcOut">Send a request to see the result.</pre></div>
-<div class="panel">
-<h2>QR generator</h2>
-<p style="margin-bottom:14px">Make a payment QR for any UPI ID.</p>
-<label class="field"><span>UPI ID</span><input class="in" id="qrUpi" placeholder="merchant@upi"></label>
-<label class="field"><span>Payee name</span><input class="in" id="qrName" placeholder="My Store"></label>
-<label class="field"><span>Amount</span><input class="in" id="qrAmt" inputmode="decimal" placeholder="250"></label>
-<label class="field"><span>Note</span><input class="in" id="qrNote" placeholder="Order 4821"></label>
-<button class="btn btn-primary" id="qrGo" type="button">Generate QR</button>
-</div>
-<div class="panel"><div class="sub" style="margin-top:0">Preview</div><div class="qr-box" id="qrBox">Enter a UPI ID and generate.</div><a class="btn btn-sm hidden" id="qrDownload" download="upi-qr.png" href="#" style="margin-top:12px">Download QR (PNG)</a></div>
-</div>
+
 </div>
 </main>
 
@@ -752,45 +754,6 @@ $("copyCurl").addEventListener("click",async()=>{
   setTimeout(()=>$("copyCurl").textContent="Copy cURL",1500);
 });
 
-$("tcSend").addEventListener("click",async()=>{
-  const key=$("tcKey").value.trim(),tid=$("tcTid").value.trim(),utr=$("tcUtr").value.trim(),amt=$("tcAmt").value.trim(),out=$("tcOut");
-  if(!key){out.textContent="Enter your API key.";return;}
-  if(!tid&&!utr){out.textContent="Enter a UTR or a transaction ID.";return;}
-  const body={};if(utr)body.utr=utr;if(tid)body.transaction_id=tid;if(amt)body.amount=Number(amt);
-  const b=$("tcSend");b.disabled=true;out.textContent="Sending…";
-  try{
-    const r=await fetch("/api/v1/payment/verify",{method:"POST",headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify(body)});
-    const txt=await r.text();let pretty=txt;try{pretty=JSON.stringify(JSON.parse(txt),null,2);}catch{}
-    out.textContent="// HTTP "+r.status+"\n"+pretty;
-  }catch(e){out.textContent="Request failed: "+e.message;}
-  finally{b.disabled=false;}
-});
-$("qrGo").addEventListener("click",()=>{
-  const upi=$("qrUpi").value.trim(),box=$("qrBox");
-  if(!upi){box.textContent="Enter a UPI ID first.";return;}
-  const p=new URLSearchParams({upi_id:upi});
-  [["name","qrName"],["amount","qrAmt"],["note","qrNote"]].forEach(([k,id])=>{const v=$(id).value.trim();if(v)p.set(k,v);});
-  const dl=$("qrDownload");dl.classList.add("hidden");box.textContent="Generating…";
-  fetch("/api/v1/qr?"+p).then(r=>{if(!r.ok)throw new Error("bad");return r.text();}).then(svg=>{
-    svg=svg.replace("<svg ",'<svg width="600" height="600" ');
-    const svgUrl=URL.createObjectURL(new Blob([svg],{type:"image/svg+xml"}));
-    const im=new Image();
-    im.onload=()=>{
-      const c=document.createElement("canvas");c.width=c.height=600;
-      const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,600,600);x.drawImage(im,0,0,600,600);
-      URL.revokeObjectURL(svgUrl);
-      c.toBlob(b=>{
-        const pngUrl=URL.createObjectURL(b);
-        const img=new Image();img.alt="UPI QR code";img.src=pngUrl;
-        box.textContent="";box.appendChild(img);
-        dl.href=pngUrl;dl.classList.remove("hidden");
-      },"image/png");
-    };
-    im.onerror=()=>{box.textContent="Could not draw the QR.";};
-    im.src=svgUrl;
-  }).catch(()=>{box.textContent="Could not generate the QR. Check the UPI ID.";});
-});
-
 function authText(){
   return `ErenApi payment verification API (v1)
 Base URL: ${BASE}
@@ -1026,5 +989,6 @@ const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.targ
 document.querySelectorAll(".step,.head").forEach(x=>{x.classList.add("rv");io.observe(x);});
 </script>
 <script src="/dash.js?v=3"></script>
+<script src="/pages.js?v=1"></script>
 </body>
 </html>

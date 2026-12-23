@@ -88,3 +88,10 @@ body.app:not([data-route=docs]){background:#f3f4fb}
 .side nav [href="#docs"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 3h9l4 4v14H6zM9 12h7M9 16h7'/%3E%3C/svg%3E")}
 .side nav #logoutButton{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 4H4v16h6M15 8l4 4-4 4M19 12H9'/%3E%3C/svg%3E")}
 body.app:not([data-route=docs]) #get-started{padding:0!important}
+.side nav [data-v=test]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h3v3h3v3h-6z'/%3E%3C/svg%3E")}
+.side nav [data-v=inv]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='M5 3h14v18H5zM8 8h8M8 12h8M8 16h5'/%3E%3C/svg%3E")}
+.tp{display:grid;justify-items:center;gap:8px;margin-top:16px}.tp[hidden]{display:none}.tp img{width:min(240px,100%);border-radius:12px}
+.ticks{list-style:none;font-size:14px;color:var(--muted);display:grid;gap:8px}.ticks li::before{content:"✓";color:#0fa871;font-weight:800;margin-right:10px}
+#gmailConnect .gm-i{width:20px;height:16px}
+#invList small{color:var(--muted);font-weight:500}
+@media print{body *{visibility:hidden}#invSheet,#invSheet *{visibility:visible}#invSheet{position:absolute;left:0;top:0;width:100%;box-shadow:none!important}.noprint{display:none!important}}
