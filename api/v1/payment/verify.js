@@ -5,6 +5,8 @@ import { parseFamPayEmail } from "../../../lib/emailParser.js";
 import { searchPaymentEmails, GmailNotConnectedError } from "../../../lib/gmail.js";
 import { compareNames } from "../../../lib/nameMatch.js";
 
+import { ownerOf, slotOf } from "../../../lib/accounts.js";
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 function reply(res, status, body) {
@@ -46,7 +48,7 @@ export default async function handler(req, res) {
     const uid = await authenticate(req, db);
     if (!uid) return reply(res, 401, { success: false, message: "Invalid API key" });
 
-    if (!(await subscriptionActive(db, uid))) {
+    if (!(await subscriptionActive(db, ownerOf(uid)))) {
       return reply(res, 402, { success: false, message: "Subscription inactive. Renew to keep verifying payments." });
     }
 
@@ -128,10 +130,11 @@ export default async function handler(req, res) {
 
     // Duplicate protection: only the first verification of a payment succeeds
     const paymentKey = (match.transactionId || match.utr).replace(/[.#$/\[\]]/g, "_");
-    const result = await db.ref(`verifiedPayments/${uid}/${paymentKey}`).transaction((current) => {
+    const result = await db.ref(`verifiedPayments/${ownerOf(uid)}/${paymentKey}`).transaction((current) => {
       if (current) return undefined; // already exists: abort
       return {
         verifiedAt: Date.now(),
+        account: slotOf(uid),
         amount: match.amount,
         utr: match.utr,
         transactionId: match.transactionId,
