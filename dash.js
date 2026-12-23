@@ -13,23 +13,11 @@
   $("shade").onclick = () => menu(false);
   root.querySelector('a[href="#docs"]').onclick = () => { menu(false); };
 
-  $("apSave").onclick = async () => {
-    const out = $("gmailStatus"), btn = $("apSave");
-    btn.disabled = true; out.textContent = "Checking with Gmail…";
-    try {
-      const { auth } = await import("/firebase.js?v=2");
-      const r = await fetch("/api/gmail/password", { method: "POST",
-        headers: { Authorization: "Bearer " + await auth.currentUser.getIdToken(), "Content-Type": "application/json" },
-        body: JSON.stringify({ email: $("apEmail").value, password: $("apPass").value }) });
-      const d = await r.json();
-      if (!d.success) throw new Error(d.error);
-      $("apPass").value = ""; location.reload();
-    } catch (e) { out.textContent = e.message || "Could not connect."; btn.disabled = false; }
-  };
+  window.erenShow = show;
 
-  const hidden = (id) => $(id).classList.contains("hidden");
   const draw = () => {
-    const list = [["Connect Gmail", !hidden("gmailView"), "gmail"], ["Add your UPI ID", !hidden("upiView"), "upi"], ["Create an API key", !hidden("apiKeyResult"), "key"]];
+    const a = window.erenAccounts.all();
+    const list = [["Connect Gmail", a.some((x) => x.email), "gmail"], ["Add your UPI ID", a.some((x) => x.upi), "key"], ["Create an API key", a.some((x) => x.apiKey), "key"]];
     $("stepList").replaceChildren(...list.map(([text, done, view]) => {
       const b = document.createElement("button");
       b.type = "button"; b.className = "step-row" + (done ? " done" : "");
@@ -37,7 +25,6 @@
       b.onclick = () => show(view); return b;
     }));
   };
-  const watch = new MutationObserver(draw);
-  ["gmailView", "upiView", "apiKeyResult"].forEach((id) => watch.observe($(id), { attributes: true, attributeFilter: ["class"] }));
+  document.addEventListener("eren:accounts", draw);
   draw(); show(new URLSearchParams(location.search).get("gmail") ? "gmail" : "home");
 })();

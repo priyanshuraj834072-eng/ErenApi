@@ -19,3 +19,12 @@ body.app:not([data-route=docs]){background:#08090d}
 .step>b+h3{margin-top:0}
 .fp{height:28px;width:auto;margin-left:auto}
 .p-top .fp,#authSub .fp,.head h2 .fp{height:20px;margin-left:8px;vertical-align:middle}
+
+/* account box */
+.acct-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.acct-mail,.gm-who{display:flex;align-items:center;gap:8px;min-width:0;font-size:14px;overflow-wrap:anywhere}
+.acct-mail svg,.gm-who svg{width:20px;height:16px;flex:none}
+.acct-mail{padding:6px 12px;border:1px solid var(--line);border-radius:99px}
+.gm-row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--line)}
+.gm-who small{color:var(--muted)}
+.upi-part{margin-top:8px;padding-top:14px;border-top:1px solid var(--line)}

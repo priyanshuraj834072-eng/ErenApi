@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="/style.css?v=4">
 <link rel="stylesheet" href="/ui.css?v=5">
-<link rel="stylesheet" href="/ui4.css?v=2">
+<link rel="stylesheet" href="/ui4.css?v=3">
 </head>
 <body>
 <div id="topbar"></div>
@@ -115,7 +115,6 @@
 <small>Main</small>
 <button type="button" data-v="home">Overview</button>
 <button type="button" data-v="gmail">Gmail</button>
-<button type="button" data-v="upi">UPI ID</button>
 <button type="button" data-v="pay">Payments</button>
 <button type="button" data-v="orders">Orders</button>
 <button type="button" data-v="test">Test payment</button>
@@ -144,12 +143,13 @@
 
 <div class="view" data-view="gmail">
 <div class="card">
-<div class="card-head"><div class="card-title"><svg class="gm-i" viewBox="0 0 52 42" aria-hidden="true"><path fill="#4285F4" d="M3.5 42H12V21.5L0 12.5v26C0 40.4 1.6 42 3.5 42z"/><path fill="#34A853" d="M40 42h8.5c1.9 0 3.5-1.6 3.5-3.5v-26l-12 9V42z"/><path fill="#FBBC04" d="M40 3.5v18l12-9V7c0-4.4-5-6.9-8.5-4.3L40 3.5z"/><path fill="#EA4335" d="M12 21.5v-18L26 14 40 3.5v18L26 32 12 21.5z"/><path fill="#C5221F" d="M0 7v5.5l12 9v-18L8.5 2.7C5 0.1 0 2.6 0 7z"/></svg> Gmail connection</div><span class="badge b-paid">Read only use</span></div>
-<p class="note">The inbox that receives your FamPay payment emails.</p>
-<div id="gmailView" class="hidden gm"><strong id="gmailEmail">—</strong><button class="btn btn-sm btn-danger" id="gmailDisconnect" type="button">Disconnect</button></div>
+<div class="card-title">Connected Gmail</div>
+<p class="note">Each Gmail gets its own API key and UPI ID. You can connect up to 5.</p>
+<div id="gmList"></div>
+<button class="btn btn-primary wide hidden" id="gmMore" type="button">+ Connect more</button>
 <p id="gmailStatus" class="status" role="status" aria-live="polite"></p>
 </div>
-<div id="gmailEmpty">
+<div id="gmailEmpty" class="hidden">
 <div class="card"><div class="card-title">Option 1 · App Password</div>
 <ol class="note">
 <li>Turn on 2-Step Verification in your Google account.</li>
@@ -168,26 +168,10 @@
 </div>
 </div>
 
-<div class="view" data-view="upi">
-<div class="card">
-<div class="card-title">Receiving UPI ID</div>
-<p class="note">Used for the QR of your orders. Save it once.</p>
-<div id="upiView" class="hidden">
-<div class="kv"><span class="label">Saved UPI ID</span><strong id="upiSaved">—</strong></div>
-<div class="dashboard-actions"><button class="btn btn-sm" id="upiEdit" type="button">Change</button><button class="btn btn-sm" id="upiRemove" type="button">Remove</button></div>
-</div>
-<div id="upiForm">
-<label class="field"><span>UPI ID</span><input class="in" id="upiId" placeholder="yourname@fam" autocomplete="off"></label>
-<label class="field"><span>Payee name (optional)</span><input class="in" id="upiName" placeholder="My Store" autocomplete="off"></label>
-<div class="dashboard-actions"><button class="btn btn-primary btn-sm" id="upiSave" type="button">Save UPI ID</button><button class="btn btn-sm hidden" id="upiCancel" type="button">Cancel</button></div>
-</div>
-<p id="upiStatus" class="status" role="status" aria-live="polite"></p>
-</div>
-</div>
-
 <div class="view" data-view="test" hidden>
 <div class="card"><div class="card-title">1. Generate a QR</div>
 <p class="note">A QR for exactly this amount, paid to your saved UPI ID.</p>
+<label class="field"><span>Gmail account</span><select class="in acct-pick" id="tpAcct"></select></label>
 <label class="field"><span>Amount (₹)</span><input class="in" id="tpAmt" inputmode="decimal" value="1"></label>
 <button class="btn btn-primary wide" id="tpGo" type="button">Generate QR</button>
 <div id="tpBox" class="tp" hidden><img id="tpImg" alt="UPI QR code"><b id="tpPay"></b></div>
@@ -202,6 +186,7 @@
 <div class="view" data-view="inv" hidden>
 <div class="stats" style="margin-bottom:16px"><div class="card"><small>Paid</small><div class="card-title" id="invPaid">0</div></div><div class="card"><small>Waiting</small><div class="card-title" id="invWait">0</div></div></div>
 <div class="card"><div class="card-title">New invoice</div><p class="note">Creates a payment link you can share anywhere.</p>
+<label class="field"><span>Gmail account</span><select class="in acct-pick" id="invAcct"></select></label>
 <label class="field"><span>Amount (₹)</span><input class="in" id="invAmt" inputmode="decimal" placeholder="499"></label>
 <label class="field"><span>What is it for?</span><input class="in" id="invTitle" maxlength="80" placeholder="Premium plan, 1 month"></label>
 <label class="field"><span>Customer name (optional)</span><input class="in" id="invCust" maxlength="50"></label>
@@ -211,20 +196,8 @@
 </div>
 
 <div class="view" data-view="key">
-<div class="card">
-<div class="card-title">API key</div>
-<p class="note">Your secret key. Keep it private and never put it in frontend code.</p>
-<div id="keyEmpty"><button class="btn btn-primary" id="generateKeyButton" type="button">Generate API key</button></div>
-<div id="apiKeyResult" class="hidden">
-<input id="apiKeyOutput" class="key-box" type="password" readonly autocomplete="off" aria-label="Your API key">
-<div class="dashboard-actions">
-<button class="btn" id="toggleKeyButton" type="button"><span>Show key</span></button>
-<button class="btn" id="copyKeyButton" type="button"><span>Copy key</span></button>
-<button class="btn btn-primary" id="regenKeyButton" type="button"><span>Generate new key</span></button>
-</div>
-</div>
-<p id="keyStatus" class="status" role="status" aria-live="polite"></p>
-</div>
+<div id="acctList"></div>
+<button class="btn wide" id="acctMore" type="button">+ Connect more Gmail</button>
 </div>
 
 <div class="view" data-view="pay">
@@ -415,6 +388,7 @@ requestAnimationFrame(()=>$("stage").classList.add("run"));
 
 /* confirm popup */
 const dlg=$("confirmDialog");
+window.confirmBox=confirmBox;
 function confirmBox(o={}){
   $("dlgTitle").textContent=o.title||"Generate a new key?";
   $("dlgText").textContent=o.text||"Your current key stops working right away. Anything that uses it will need the new key.";
@@ -428,128 +402,6 @@ function confirmBox(o={}){
 }
 
 const startButton=$("startButton"),logoutButton=$("logoutButton"),status=$("status"),dashboard=$("dashboard"),signinCard=$("signinCard"),accountEmail=$("accountEmail");
-
-/* ---------- API key ---------- */
-const keyEmpty=$("keyEmpty"),generateKeyButton=$("generateKeyButton"),regenKeyButton=$("regenKeyButton"),
-apiKeyResult=$("apiKeyResult"),apiKeyOutput=$("apiKeyOutput"),toggleKeyButton=$("toggleKeyButton"),
-copyKeyButton=$("copyKeyButton"),keyStatus=$("keyStatus");
-let currentKey=null;
-const lbl=(btn,t)=>{btn.querySelector("span").textContent=t;};
-function setKey(k){
-  currentKey=k||null;apiKeyOutput.type="password";lbl(toggleKeyButton,"Show key");
-  if(k){apiKeyOutput.value=k;keyEmpty.classList.add("hidden");apiKeyResult.classList.remove("hidden");}
-  else{apiKeyOutput.value="";apiKeyResult.classList.add("hidden");keyEmpty.classList.remove("hidden");}
-}
-async function keyRequest(method){
-  const t=await auth.currentUser.getIdToken();
-  const r=await fetch("/api/merchant/key",{method,headers:{"Authorization":"Bearer "+t,"Content-Type":"application/json"},body:method==="POST"?"{}":undefined});
-  const d=await r.json().catch(()=>({}));
-  if(!r.ok||!d.success)throw new Error(d.error||`Request failed (${r.status})`);
-  return d;
-}
-async function loadKey(){
-  keyStatus.textContent="Loading your key…";
-  try{
-    const d=await keyRequest("GET");
-    if(d.apiKey){setKey(d.apiKey);keyStatus.textContent="";}
-    else{setKey(null);keyStatus.textContent=d.hasOldKey?"Your earlier key can't be shown again. Generate a new one.":"";}
-  }catch(e){keyStatus.textContent=e.message||"Could not load your key.";}
-}
-async function generate(btn){
-  if(!auth.currentUser){keyStatus.textContent="Sign in first.";return;}
-  if(currentKey&&!(await confirmBox()))return;
-  const original=btn.innerHTML;btn.disabled=true;
-  btn.innerHTML='<span class="btn-spinner" aria-hidden="true"></span> Generating…';
-  keyStatus.textContent="Generating your API key…";
-  try{const d=await keyRequest("POST");setKey(d.apiKey);keyStatus.textContent="New API key ready.";}
-  catch(e){console.error(e);keyStatus.textContent=e.message||"Unable to generate API key. Please try again.";}
-  finally{btn.disabled=false;btn.innerHTML=original;}
-}
-generateKeyButton.addEventListener("click",()=>generate(generateKeyButton));
-regenKeyButton.addEventListener("click",()=>generate(regenKeyButton));
-toggleKeyButton.addEventListener("click",()=>{
-  if(!currentKey)return;const showing=apiKeyOutput.type==="text";
-  apiKeyOutput.type=showing?"password":"text";lbl(toggleKeyButton,showing?"Show key":"Hide key");
-});
-copyKeyButton.addEventListener("click",async()=>{
-  if(!currentKey)return;
-  try{await navigator.clipboard.writeText(currentKey);keyStatus.textContent="API key copied.";toast("API key copied");}
-  catch{keyStatus.textContent="Copy failed. Tap Show key and copy it manually.";}
-});
-
-/* ---------- Gmail ---------- */
-const gmailView=$("gmailView"),gmailEmpty=$("gmailEmpty"),gmailStatus=$("gmailStatus");
-async function gmailRequest(path,method){
-  const tk=await auth.currentUser.getIdToken();
-  const r=await fetch("/api/gmail/"+path,{method,headers:{"Authorization":"Bearer "+tk}});
-  const d=await r.json().catch(()=>({}));
-  if(!r.ok||!d.success)throw new Error(d.error||"Request failed");
-  return d;
-}
-function showGmail(d){
-  if(d&&d.connected){$("gmailEmail").textContent=d.email||"Connected";gmailView.classList.remove("hidden");gmailEmpty.classList.add("hidden");}
-  else{gmailView.classList.add("hidden");gmailEmpty.classList.remove("hidden");}
-}
-async function loadGmail(){
-  try{showGmail(await gmailRequest("status","GET"));}
-  catch(e){gmailStatus.textContent=e.message||"Could not load Gmail status.";}
-}
-async function startGmail(){
-  gmailStatus.textContent="Opening Google…";
-  try{const d=await gmailRequest("start","POST");location.href=d.url;}
-  catch(e){gmailStatus.textContent=e.message||"Could not start.";}
-}
-$("gmailConnect").addEventListener("click",startGmail);
-$("gmailDisconnect").addEventListener("click",async()=>{
-  const ok=await confirmBox({title:"Disconnect Gmail?",text:"ErenApi will stop reading your inbox. Verification will not work until you connect again.",ok:"Disconnect"});
-  if(!ok)return;
-  try{await gmailRequest("disconnect","POST");showGmail(null);gmailStatus.textContent="Gmail disconnected.";}
-  catch(e){gmailStatus.textContent=e.message||"Could not disconnect.";}
-});
-const gm=new URLSearchParams(location.search).get("gmail");
-if(gm){
-  const msgs={connected:"Gmail connected.",denied:"You cancelled the Gmail permission.",noscope:"Please allow the Gmail read permission to connect.",error:"Could not connect Gmail. Please try again."};
-  gmailStatus.textContent=msgs[gm]||"";
-  history.replaceState(null,"",location.pathname+location.hash);
-}
-
-/* ---------- UPI ID ---------- */
-const upiView=$("upiView"),upiForm=$("upiForm"),upiIdIn=$("upiId"),upiNameIn=$("upiName"),upiStatus=$("upiStatus"),upiCancel=$("upiCancel");
-let savedUpi=null;
-function showUpi(u){
-  savedUpi=u||null;upiCancel.classList.add("hidden");
-  if(u){$("upiSaved").textContent=u.id+(u.name?" ("+u.name+")":"");upiView.classList.remove("hidden");upiForm.classList.add("hidden");}
-  else{upiView.classList.add("hidden");upiForm.classList.remove("hidden");upiIdIn.value="";upiNameIn.value="";}
-}
-async function upiRequest(method,body){
-  const tk=await auth.currentUser.getIdToken();
-  const r=await fetch("/api/merchant/upi",{method,headers:{"Authorization":"Bearer "+tk,"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined});
-  const d=await r.json().catch(()=>({}));
-  if(!r.ok||!d.success)throw new Error(d.error||"Request failed");
-  return d;
-}
-async function loadUpi(){
-  try{const d=await upiRequest("GET");showUpi(d.upi);upiStatus.textContent="";}
-  catch(e){upiStatus.textContent=e.message||"Could not load your UPI ID.";}
-}
-$("upiSave").addEventListener("click",async()=>{
-  const id=upiIdIn.value.trim(),name=upiNameIn.value.trim();
-  if(!id){upiStatus.textContent="Enter your UPI ID.";return;}
-  upiStatus.textContent="Saving…";
-  try{const d=await upiRequest("PUT",{upi_id:id,name});showUpi(d.upi);upiStatus.textContent="UPI ID saved.";}
-  catch(e){upiStatus.textContent=e.message||"Could not save.";}
-});
-$("upiEdit").addEventListener("click",()=>{
-  upiIdIn.value=savedUpi?savedUpi.id:"";upiNameIn.value=savedUpi&&savedUpi.name?savedUpi.name:"";
-  upiView.classList.add("hidden");upiForm.classList.remove("hidden");upiCancel.classList.remove("hidden");upiStatus.textContent="";
-});
-upiCancel.addEventListener("click",()=>{showUpi(savedUpi);upiStatus.textContent="";});
-$("upiRemove").addEventListener("click",async()=>{
-  const ok=await confirmBox({title:"Remove your UPI ID?",text:"Your saved UPI ID will be deleted. Creating orders needs a saved UPI ID, so save a new one before your next order.",ok:"Remove"});
-  if(!ok)return;
-  try{await upiRequest("DELETE");showUpi(null);upiStatus.textContent="UPI ID removed.";}
-  catch(e){upiStatus.textContent=e.message||"Could not remove.";}
-});
 
 /* ---------- Payments and orders ---------- */
 const paymentsList=$("paymentsList"),ordersList=$("ordersList");
@@ -578,6 +430,7 @@ function renderPayments(items){
   pageIt(paymentsList,items,it=>{
     const row=el("div","pr"),who=el("div","who");
     who.appendChild(el("b",null,it.sender_name||"Unknown payer"));
+    who.appendChild(el("small",null,window.erenAccounts.name(it.account)));
     if(it.transaction_id)who.appendChild(el("small",null,it.transaction_id));
     who.appendChild(el("small",null,it.utr?("UTR "+it.utr):"No UTR"));
     if(it.source==="order")who.appendChild(el("span","tagx","Order"));
@@ -594,7 +447,7 @@ function renderOrders(items){
   pageIt(ordersList,items,o=>{
     const row=el("div","pr"),who=el("div","who");
     who.appendChild(el("b",null,money(o.pay_amount)));
-    who.appendChild(el("small",null,o.id+(o.reference?" · "+o.reference:"")));
+    who.appendChild(el("small",null,o.id+(o.reference?" · "+o.reference:"")+" · "+window.erenAccounts.name(o.account)));
     if(o.late)who.appendChild(el("span","tagx","Late payment"));
     const right=el("div","amt");
     right.appendChild(el("span","badge b-"+o.status,o.status));
@@ -700,13 +553,12 @@ function showSignedInUser(user){
 }
 function showSignedOut(){
   setNav(false);
-  setKey(null);showGmail(null);gmailStatus.textContent="";showUpi(null);upiStatus.textContent="";
+  window.erenAccounts?.clear();
   paymentsList.textContent="";ordersList.textContent="";
   dashboard.classList.add("hidden");signinCard.classList.remove("hidden");
-  keyStatus.textContent="";
 }
 fbReady.then(()=>{onAuthStateChanged(auth,user=>{
-  if(user){showSignedInUser(user);loadKey();loadGmail();loadUpi();loadDash();}
+  if(user){showSignedInUser(user);window.erenAccounts.load();loadDash();}
   else showSignedOut();
 });});
 
@@ -722,7 +574,7 @@ startButton.addEventListener("click",async()=>{
 });
 logoutButton.addEventListener("click",async()=>{
   logoutButton.disabled=true;
-  try{setKey(null);await signOut(auth);location.hash="#login";}
+  try{window.erenAccounts.clear();await signOut(auth);location.hash="#login";}
   catch(error){console.error("Sign-out error:",error);}
   finally{logoutButton.disabled=false;}
 });
@@ -1003,8 +855,9 @@ $("jump").addEventListener("click",e=>{const b=e.target.closest("[data-j]");if(b
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("seen");io.unobserve(e.target);}}),{threshold:.08});
 document.querySelectorAll(".step,.head").forEach(x=>{x.classList.add("rv");io.observe(x);});
 </script>
-<script src="/dash.js?v=3"></script>
-<script src="/pages.js?v=3"></script>
-<script src="/icons.js?v=2"></script>
+<script src="/accounts.js?v=1"></script>
+<script src="/dash.js?v=4"></script>
+<script src="/pages.js?v=4"></script>
+<script src="/icons.js?v=3"></script>
 </body>
 </html>

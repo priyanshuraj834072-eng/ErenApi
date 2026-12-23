@@ -1,6 +1,6 @@
 (() => {
   const $ = (id) => document.getElementById(id);
-  const key = () => $("apiKeyOutput").value;
+  const key = () => window.erenAccounts.key($("tpAcct").value);
   async function call(url, token, body) {
     const r = await fetch(url, { method: body ? "POST" : "GET",
       headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
@@ -9,7 +9,7 @@
     if (!r.ok || d.success === false) throw new Error(d.message || d.error || "Request failed");
     return d;
   }
-  const needKey = (out) => key() ? false : (out.textContent = "Create your API key first (API key page).", true);
+  const needKey = (out) => key() ? false : (out.textContent = "Create an API key for this Gmail first (API key page).", true);
 
   let paid = null; // amount of the QR on screen
   $("tpGo").onclick = async () => {
@@ -27,6 +27,8 @@
     } catch (e) { out.textContent = e.message; }
     btn.disabled = false;
   };
+
+  $("tpAcct").onchange = () => { paid = null; $("tpBox").hidden = true; };
 
   $("tpVerify").onclick = async () => {
     const out = $("tpResult"), v = $("tpUtr").value.trim(), btn = $("tpVerify");
@@ -73,7 +75,7 @@
     const out = $("invStatus"), btn = $("invGo");
     btn.disabled = true; out.textContent = "Creating…";
     try {
-      const d = await call("/api/invoice", await token(), { amount: $("invAmt").value, title: $("invTitle").value, customer: $("invCust").value, days: $("invDays").value });
+      const d = await call("/api/invoice", await token(), { amount: $("invAmt").value, title: $("invTitle").value, customer: $("invCust").value, days: $("invDays").value, account: $("invAcct").value });
       out.textContent = "Invoice created. Share the link from the list.";
       $("invAmt").value = $("invTitle").value = $("invCust").value = "";
       await load(); share(d.id, out);
