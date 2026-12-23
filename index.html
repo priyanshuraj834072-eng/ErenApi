@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="google-site-verification" content="iVILas09GXcGbWYLwzOwm79VBEomGUjXK7njgHmAm60" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#17120f">
+<meta name="theme-color" content="#08090d">
 <meta name="description" content="ErenApi checks a UPI payment by UTR or transaction ID against your own inbox and answers yes or no.">
 <title>ErenApi: Payment Verification API</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -12,7 +12,9 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap"></noscript>
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
-<link rel="stylesheet" href="/style.css?v=2">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&display=swap">
+<link rel="stylesheet" href="/style.css?v=4">
 </head>
 <body>
 <div id="topbar"></div>
@@ -23,10 +25,10 @@
 
 <main>
 <div id="view-home">
-<section class="hero" style="padding-bottom:76px"><div class="container hero-grid">
+<section class="hero"><div class="container hero-grid">
 <div>
 <div class="eyebrow"><i></i>POST /api/v1/payment/verify · 200 OK</div>
-<h1>Check the payment, not the screenshot.</h1>
+<h1>Check the <em>payment</em>, not the screenshot.</h1>
 <p class="lead">Send a UTR or transaction ID. ErenApi looks it up in your payment emails and tells you yes or no.</p>
 <div class="hero-actions"><a href="#signup" class="btn btn-primary">Create account</a><a href="#docs" class="btn btn-ghost">Read the docs</a></div>
 <div class="chips">
@@ -36,6 +38,8 @@
 </div>
 </div>
 <div class="stage" id="stage" aria-label="Example: a payment email is matched and verified">
+<div class="float f1"><i>✓</i><div><b>₹250 received</b><small>Matched by UTR</small></div></div>
+<div class="float f2"><i>✕</i><div><b>Duplicate blocked</b><small>Already verified once</small></div></div>
 <article class="paper">
 <div class="p-top"><span>You have successfully received</span><span class="p-chip">email</span></div>
 <div class="p-amt">₹250.0</div>
@@ -56,9 +60,10 @@
 }</pre></article>
 </div>
 </div></section>
+<div class="ticker" aria-hidden="true"><div><span>UPI QR</span><span>UTR CHECK</span><span>AUTO ORDERS</span><span>NAME MATCH</span><span>REST API</span><span>TELEGRAM BOTS</span><span>UPI QR</span><span>UTR CHECK</span><span>AUTO ORDERS</span><span>NAME MATCH</span><span>REST API</span><span>TELEGRAM BOTS</span></div></div>
 
 <section><div class="container">
-<div class="head"><h2>How it works</h2><p>Three steps from "I paid" to "confirmed".</p></div>
+<div class="head"><small>Process</small><h2>How it <em>works</em></h2><p>Three steps from "I paid" to "confirmed".</p></div>
 <div class="steps">
 <div class="step"><b>1</b><h3>Customer pays</h3><p>They pay you on UPI and send you the UTR or transaction ID.</p></div>
 <div class="step"><b>2</b><h3>You send us the ID</h3><p>Your site or bot passes that ID to ErenApi, with the amount if you want it checked.</p></div>
@@ -67,7 +72,7 @@
 </div></section>
 
 <section class="who"><div class="container">
-<div class="head"><h2>Who it is for</h2><p>For anyone still checking payment screenshots by hand.</p></div>
+<div class="head"><small>Built for</small><h2>Who it is <em>for</em></h2><p>For anyone still checking payment screenshots by hand.</p></div>
 <div class="steps">
 <div class="step"><h3>Bot owners</h3><p>Add wallet top-ups or paid plans to your Telegram bot.</p></div>
 <div class="step"><h3>Online sellers</h3><p>Know a payment is real before you send the order.</p></div>
@@ -1014,9 +1019,9 @@ function cu(id,v){const e=$(id),t0=performance.now();v=Number(v)||0;
   const f=t=>{const p=Math.min(1,(t-t0)/700);e.textContent=money(v*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(f);};requestAnimationFrame(f);}
 $("jump").addEventListener("click",e=>{const b=e.target.closest("[data-j]");if(b)$(b.dataset.j).scrollIntoView({behavior:"smooth"});});
 /* scroll reveal */
-const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target);}}),{threshold:.08});
-document.querySelectorAll(".step,.panel,.head").forEach(x=>{x.classList.add("rv");io.observe(x);});
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("seen");io.unobserve(e.target);}}),{threshold:.08});
+document.querySelectorAll(".step,.head").forEach(x=>{x.classList.add("rv");io.observe(x);});
 </script>
-<script src="/dash.js?v=2"></script>
+<script src="/dash.js?v=3"></script>
 </body>
 </html>
