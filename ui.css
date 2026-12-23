@@ -57,3 +57,34 @@ section{padding:56px 0}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 .paper{padding-bottom:60px}
+
+/* ---------- v3: light dashboard ---------- */
+body.app:not([data-route=docs]){background:#f3f4fb}
+#dashboard{--bg:#f3f4fb;--card:#fff;--ink:#141632;--muted:#676b89;--line:#e6e7f2;--brand:#4f46e5;--brand-d:#4338ca;--brand-l:#ecebfd;background:var(--bg);color:var(--ink);color-scheme:light}
+#dashboard .side{background:#17163a;color:#c9c9ee;border:0;--muted:#8b8bbd;--ink:#fff}
+#dashboard .side .logo{color:#fff;padding:0 10px}.side .logo span{color:#a5a0ff}
+#dashboard .side [aria-current=true]{background:#4f46e5;color:#fff}
+.side nav button,.side nav a{display:flex;align-items:center;gap:12px}
+.side nav button::before,.side nav a::before{content:"";width:19px;height:19px;flex:none;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+#dashboard .card,#dashboard .stat{border:0;box-shadow:0 1px 2px rgba(23,22,58,.06),0 10px 30px -18px rgba(23,22,58,.25)}
+#dashboard .in,#dashboard .key-box{background:#f8f8fd;color:var(--ink)}
+#dashboard .btn-primary{color:#fff}#dashboard .btn-primary:hover{background:#4338ca;border-color:#4338ca}
+#dashboard .btn-danger{color:#c62f3b;border-color:#f0c4c8}
+#dashboard .pr .amt b{color:#0c8a5b}#dashboard .b-paid{background:#dcf5ea;color:#0a7a50}
+#dashboard .view[data-view=home]:not([hidden]){display:flex;flex-direction:column}
+#dashboard .view[data-view=home] .stats{order:-1;margin-bottom:16px;grid-template-columns:repeat(3,1fr);gap:10px}
+#dashboard .stats .stat:last-child{grid-column:1/-1;order:-1;background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;padding:28px 24px;border-radius:22px}
+#dashboard .stat:last-child :is(span,small){color:#dedcff;font-size:14px}
+#dashboard .stat:last-child b{font-size:clamp(36px,9vw,52px);line-height:1.25}
+#dashboard .stat:not(:last-child){padding:14px 12px}.stat b{font-size:clamp(18px,4.6vw,26px)}
+.card:has(#stepList .step-row.done:nth-child(1)):has(.step-row.done:nth-child(2)):has(.step-row.done:nth-child(3)){display:none}
+.step-row.done i{color:#fff;background:#0fa871;border-color:#0fa871}
+.side nav [data-v=home]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 11l9-8 9 8v10h-6v-6H9v6H3z'/%3E%3C/svg%3E")}
+.side nav [data-v=gmail]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6h18v12H3zM3 7l9 7 9-7'/%3E%3C/svg%3E")}
+.side nav [data-v=upi]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 7h18v12H3zM3 11h18'/%3E%3C/svg%3E")}
+.side nav [data-v=pay]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 4h12M6 9h12M9 4c8 0 8 10 0 10H6l8 7'/%3E%3C/svg%3E")}
+.side nav [data-v=orders]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 3h14v18l-3-2-4 2-4-2-3 2zM8 8h8M8 12h8'/%3E%3C/svg%3E")}
+.side nav [data-v=key]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 10a5 5 0 1 0-4 4l1 1v3h3v3h4v-4z'/%3E%3C/svg%3E")}
+.side nav [href="#docs"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 3h9l4 4v14H6zM9 12h7M9 16h7'/%3E%3C/svg%3E")}
+.side nav #logoutButton{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 4H4v16h6M15 8l4 4-4 4M19 12H9'/%3E%3C/svg%3E")}
+body.app:not([data-route=docs]) #get-started{padding:0!important}
