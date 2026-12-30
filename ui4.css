@@ -73,3 +73,15 @@ body.app:not([data-route=docs]):has(#dashboard:not(.hidden)){background:#fff}
 .side nav #gwBack{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z'/%3E%3C/svg%3E")}
 .side nav [data-v=docs]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='M6 3h9l4 4v14H6zM9 12h7M9 16h7'/%3E%3C/svg%3E")}
 #dashboard #famDocs .page-head h1{display:none}#dashboard #famDocs .page-head{padding-top:0;margin-top:0}
+
+/* ---------- CWallet: green + white ---------- */
+html.cw #dashboard,html.cw #dashboard .side{--brand:#059669;--brand-d:#047857;--brand-l:#d9f5ea;--line:#dcefe6}
+html.cw #dashboard .side{background:#f3fcf8}
+html.cw #dashboard .btn-primary,html.cw #dashboard .btn-primary:hover{background:#047857;border-color:#047857;color:#fff}
+html.cw #dashboard .side [aria-current=true]{background:#047857;color:#fff}
+html.cw #dashboard .side nav button:not([aria-current=true]):hover{background:#d9f5ea}
+html.cw .side .logo span{color:#059669}
+html.cw #dashboard .avatar{background:#047857;color:#fff}
+#dashboard #cwDocs pre{background:#0f1c17;color:#d9f5ea;padding:14px;border-radius:12px;overflow-x:auto;font-size:13px}
+.side nav [data-v=cwtest]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='M5 13l4 4L19 7'/%3E%3C/svg%3E")}
+.side nav [data-v=cwdocs]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='M6 3h9l4 4v14H6zM9 12h7M9 16h7'/%3E%3C/svg%3E")}
