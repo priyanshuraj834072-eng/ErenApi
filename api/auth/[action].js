@@ -2,6 +2,7 @@ import { getAuth } from "firebase-admin/auth";
 import { getDatabase } from "firebase-admin/database";
 import { getFirebaseApp } from "../../lib/firebase.js";
 import { requestCode, resetPassword, validEmail } from "../../lib/reset.js";
+import { sendOtp, checkOtp } from "../../lib/otp.js";
 import { sendCode } from "../../lib/mail.js";
 
 function json(res, status, body) {
@@ -11,7 +12,7 @@ function json(res, status, body) {
 
 export default async function handler(req, res) {
   const { action } = req.query;
-  if (action !== "forgot" && action !== "reset") return json(res, 404, { success: false, error: "Not found" });
+  if (!["forgot", "reset", "otp", "register"].includes(action)) return json(res, 404, { success: false, error: "Not found" });
   if (req.method !== "POST") return json(res, 405, { success: false, error: "Method not allowed" });
 
   try {
@@ -20,6 +21,24 @@ export default async function handler(req, res) {
     const auth = getAuth(app);
     const email = String(req.body?.email || "").trim().toLowerCase();
     if (!validEmail(email)) return json(res, 400, { success: false, error: "Enter a valid email" });
+
+    const clientIp = String(req.headers["x-forwarded-for"] || "unknown").split(",")[0].trim();
+    if (action === "otp") {
+      const send = (to, code) => sendCode(to, code, "create your account");
+      if (!(await sendOtp({ db, send, email, ip: clientIp }))) return json(res, 429, { success: false, error: "Wait a minute, then try again" });
+      return json(res, 200, { success: true });
+    }
+    if (action === "register") {
+      const pass = String(req.body?.password || "");
+      if (pass.length < 8 || pass.length > 100) return json(res, 400, { success: false, error: "Password must be at least 8 characters" });
+      if (!(await checkOtp({ db, email, code: String(req.body?.code || "").trim() }))) return json(res, 400, { success: false, error: "Wrong or expired code" });
+      try { await auth.createUser({ email, password: pass, emailVerified: true }); }
+      catch (e) {
+        if (e.code === "auth/email-already-exists") return json(res, 400, { success: false, error: "Account already exists. Log in instead" });
+        throw e;
+      }
+      return json(res, 200, { success: true });
+    }
 
     if (action === "forgot") {
       const ip = String(req.headers["x-forwarded-for"] || "unknown").split(",")[0].trim();
