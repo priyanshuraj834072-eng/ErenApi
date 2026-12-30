@@ -14,6 +14,8 @@
   const show = (name) => {
     root.querySelectorAll(".view").forEach((v) => (v.hidden = v.dataset.view !== name));
     tabs.forEach((b) => b.setAttribute("aria-current", b.dataset.v === name));
+    // docs dashboard ke andar hi khulte hain (link nahi badalta); har gateway ka apna docs block
+    if (name === "docs") root.querySelector('[data-view="docs"]').append($("famDocs"));
     $("viewTitle").textContent = tabs.find((b) => b.dataset.v === name).textContent;
     try { sessionStorage.setItem("eren_view", name); } catch {}
     menu(false); scrollTo(0, 0);
@@ -21,7 +23,6 @@
   tabs.forEach((b) => (b.onclick = () => show(b.dataset.v)));
   $("menu").onclick = () => menu(true);
   $("shade").onclick = () => menu(false);
-  root.querySelector('a[href="#docs"]').onclick = () => { menu(false); };
 
   window.erenShow = show;
 

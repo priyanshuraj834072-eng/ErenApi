@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="/style.css?v=4">
 <link rel="stylesheet" href="/ui.css?v=5">
-<link rel="stylesheet" href="/ui4.css?v=7">
+<link rel="stylesheet" href="/ui4.css?v=8">
 </head>
 <body>
 <div id="topbar"></div>
@@ -161,7 +161,7 @@
 <button type="button" data-v="inv">Invoices</button>
 <small>Developers</small>
 <button type="button" data-v="key">API key</button>
-<a href="#docs">API docs</a>
+<button type="button" data-v="docs">API docs</button>
 <small>Account</small>
 <button type="button" id="gwBack">All gateways</button>
 <button type="button" id="logoutButton">Sign out</button>
@@ -236,6 +236,7 @@
 <div class="card"><div class="card-title">Your invoices</div><div id="invList"></div></div>
 </div>
 
+<div class="view" data-view="docs" hidden></div>
 <div class="view" data-view="key">
 <div id="acctList"></div>
 <button class="btn wide" id="acctMore" type="button">+ Connect more Gmail</button>
@@ -261,6 +262,7 @@
 
 </div></section>
 <div id="view-docs" class="container" hidden style="padding-bottom:70px">
+<div id="famDocs">
 <div class="page-head"><h1>API docs</h1><p>Pick the system you want, copy its docs, and paste them into ChatGPT or Claude to build the integration.</p>
 <div class="copygrid">
 <div><button class="btn btn-primary" id="copyUtr" type="button">Copy UTR verify docs</button><p>The customer sends the UTR, you verify it.</p></div>
@@ -394,6 +396,7 @@
 </div>
 
 
+</div>
 </div>
 </main>
 
@@ -880,6 +883,7 @@ function route(){
   document.body.dataset.route=location.hash.slice(1);
   $("get-started").hidden=d;
   vh.hidden=d;vd.hidden=!d;
+  if(d)vd.append($("famDocs"));
   navDocs.textContent=d?"Home":"Docs";navDocs.setAttribute("href",d?"#":"#docs");
   if(d)scrollTo(0,0);
   else if(["#login","#signup","#forgot"].includes(location.hash)){setMode(location.hash.slice(1));scrollTo(0,0);}
@@ -898,7 +902,7 @@ const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.targ
 document.querySelectorAll(".step,.head").forEach(x=>{x.classList.add("rv");io.observe(x);});
 </script>
 <script src="/accounts.js?v=1"></script>
-<script src="/dash.js?v=5"></script>
+<script src="/dash.js?v=6"></script>
 <script src="/home.js?v=1"></script>
 <script src="/pages.js?v=4"></script>
 <script src="/icons.js?v=3"></script>
