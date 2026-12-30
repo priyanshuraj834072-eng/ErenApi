@@ -1,7 +1,12 @@
 // Har Gmail ka ek box: Gmail, API key aur receiving UPI ID. Max 5.
 (() => {
   const $ = (id) => document.getElementById(id);
-  let list = [], max = 5, adding = null, run = 0;
+  let list = [], max = 5, adding = null, run = 0, cwa = null;
+  // CWallet mode me sirf CWallet ka box dikhta hai
+  const isCw = () => document.documentElement.classList.contains("cw");
+  const shownList = () => (isCw() ? (cwa ? [cwa] : []) : list);
+  const find = (n) => (n === "cw" ? cwa : list.find((a) => a.account === Number(n || 1)));
+  const target = () => (isCw() ? "cw" : adding || freeSlot() || 1);
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
   const btn = (text, cls, fn) => { const b = el("button", "btn " + cls, text); b.type = "button"; b.onclick = async () => { b.disabled = true; try { await fn(b); } finally { b.disabled = false; } }; return b; };
   const token = async () => (await import("/firebase.js?v=2")).auth.currentUser.getIdToken();
@@ -13,9 +18,9 @@
   }
   // Gmail logo: page ke Google button wale icon ki copy
   const gmailIcon = () => $("gmailConnect").querySelector("svg").cloneNode(true);
-  const freeSlot = () => list.find((a) => !a.email)?.account || null;
+  const freeSlot = () => shownList().find((a) => !a.email)?.account || null;
   const say = (text) => ($("gmailStatus").textContent = text || "");
-  const name = (n) => list.find((a) => a.account === (n || 1))?.email || "Account " + (n || 1);
+  const name = (n) => find(n)?.email || (n === "cw" ? "CWallet" : "Account " + (n || 1));
 
   function openConnect(slot) {
     adding = slot; say("");
@@ -24,15 +29,15 @@
   }
 
   async function disconnect(a) {
-    const extra = a.account > 1;
-    const ok = await window.confirmBox({ title: "Disconnect " + a.email + "?", text: extra ? "Its API key and UPI ID are removed too." : "Verification will not work until you connect again.", ok: "Disconnect" });
+    const extra = a.account !== 1;
+    const ok = await window.confirmBox({ title: "Disconnect " + a.email + "?", text: a.account === "cw" ? "Your CWallet API key is removed too. FamPay is not affected." : extra ? "Its API key and UPI ID are removed too." : "Verification will not work until you connect again.", ok: "Disconnect" });
     if (!ok) return;
     try { await call("/api/gmail/disconnect?account=" + a.account, "POST"); await load(); say("Gmail disconnected."); }
     catch (e) { say(e.message); }
   }
 
   function drawGmail() {
-    const connected = list.filter((a) => a.email);
+    const connected = shownList().filter((a) => a.email);
     $("gmList").replaceChildren(...connected.map((a) => {
       const row = el("div", "gm-row"), who = el("div", "gm-who");
       who.append(gmailIcon(), el("strong", null, a.email), el("small", null, a.method === "password" ? "App Password" : "Google"));
@@ -80,8 +85,8 @@
   }
 
   function drawBoxes() {
-    let shown = list.filter((a) => a.used);
-    if (!shown.length) shown = list.slice(0, 1);
+    let shown = shownList().filter((a) => a.used);
+    if (!shown.length) shown = shownList().slice(0, 1);
     $("acctList").replaceChildren(...shown.map((a) => {
       const card = el("div", "card"), head = el("div", "acct-head");
       head.append(el("div", "card-title", "API key"));
@@ -90,14 +95,15 @@
       card.append(head, keyPart(a), upiPart(a));
       return card;
     }));
-    $("acctMore").classList.toggle("hidden", !freeSlot() || !list.some((a) => a.email));
+    $("acctMore").classList.toggle("hidden", isCw() || !freeSlot() || !list.some((a) => a.email));
   }
 
   // Dropdown (Test payment, Invoices) aur overview ko update karo
   function changed() {
     document.querySelectorAll(".acct-pick").forEach((s) => {
       const old = s.value;
-      s.replaceChildren(...list.filter((a) => a.used || a.account === 1).map((a) => new Option(name(a.account), a.account)));
+      const options = s.id === "cwAcct" ? (cwa ? [cwa] : []) : list.filter((a) => a.used || a.account === 1);
+      s.replaceChildren(...options.map((a) => new Option(name(a.account), a.account)));
       if ([...s.options].some((o) => o.value === old)) s.value = old;
     });
     document.dispatchEvent(new Event("eren:accounts"));
@@ -110,14 +116,15 @@
       await Promise.all(d.accounts.filter((a) => a.used || a.account === 1).map(async (a) => {
         a.apiKey = (await call("/api/merchant/key?account=" + a.account)).apiKey || null;
       }));
+      if (d.cw) d.cw.apiKey = (await call("/api/merchant/key?account=cw")).apiKey || null;
       if (mine !== run) return;
-      list = d.accounts; max = d.max; adding = null;
+      cwa = d.cw || null; list = d.accounts; max = d.max; adding = null;
       drawGmail(); drawBoxes(); changed();
     } catch (e) { say(e.message); }
   }
 
   function clear() {
-    run++; list = []; adding = null; say("");
+    run++; list = []; cwa = null; adding = null; say("");
     ["acctList", "gmList"].forEach((id) => $(id).replaceChildren());
     changed();
   }
@@ -125,14 +132,14 @@
   $("gmMore").onclick = $("acctMore").onclick = () => openConnect(freeSlot());
   $("gmailConnect").onclick = async () => {
     say("Opening Google…");
-    try { location.href = (await call("/api/gmail/start?account=" + (adding || freeSlot() || 1), "POST")).url; }
+    try { location.href = (await call("/api/gmail/start?account=" + target(), "POST")).url; }
     catch (e) { say(e.message); }
   };
   $("apSave").onclick = async () => {
     const b = $("apSave");
     b.disabled = true; say("Checking with Gmail…");
     try {
-      await call("/api/gmail/password?account=" + (adding || freeSlot() || 1), "POST", { email: $("apEmail").value, password: $("apPass").value });
+      await call("/api/gmail/password?account=" + target(), "POST", { email: $("apEmail").value, password: $("apPass").value });
       $("apEmail").value = $("apPass").value = "";
       await load(); say("Gmail connected.");
     } catch (e) { say(e.message); }
@@ -145,5 +152,8 @@
     history.replaceState(null, "", location.pathname + location.hash);
   }
 
-  window.erenAccounts = { load, clear, name, all: () => list, key: (n) => list.find((a) => a.account === Number(n || 1))?.apiKey || "" };
+  // gateway badalne par Gmail aur API key page dobara banao
+  document.addEventListener("eren:mode", () => { if (!list.length) return; adding = null; say(""); drawGmail(); drawBoxes(); });
+
+  window.erenAccounts = { load, clear, name, all: () => list, key: (n) => find(n)?.apiKey || "" };
 })();
