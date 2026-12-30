@@ -67,3 +67,7 @@ body.app:not([data-route=docs]):has(#dashboard:not(.hidden)){background:#fff}
 #dashboard .btn-danger{color:#c62f3b;border-color:#f0c4c8}
 #dashboard .pr .amt b,#dashboard .pay-row b,#dashboard .tag.ok{color:#15803d}
 #dashboard .b-paid{background:#e7f6ec;color:#15803d}
+#dashboard .side{--ink:#1f1a14;--muted:#746b5f;border-right:1px solid var(--line)}
+#dashboard .side nav button:not([aria-current=true]),#dashboard .side nav a:not([aria-current=true]){color:#3f382f}
+#dashboard .side nav button:not([aria-current=true]):hover,#dashboard .side nav a:not([aria-current=true]):hover{background:#fff1da}
+.side nav #gwBack{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z'/%3E%3C/svg%3E")}

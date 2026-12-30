@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="/style.css?v=4">
 <link rel="stylesheet" href="/ui.css?v=5">
-<link rel="stylesheet" href="/ui4.css?v=6">
+<link rel="stylesheet" href="/ui4.css?v=7">
 </head>
 <body>
 <div id="topbar"></div>
@@ -917,11 +917,15 @@ document.querySelectorAll(".step,.head").forEach(x=>{x.classList.add("rv");io.ob
     root.classList.toggle("gw-done", done);
     try { done ? sessionStorage.setItem("eren_gw", "1") : sessionStorage.removeItem("eren_gw"); } catch {}
   };
-  try { if (sessionStorage.getItem("eren_gw")) set(true); } catch {}
-  $("gwFam").onclick = () => { set(true); window.erenShow("home"); };
-  $("gwBack").onclick = () => set(false);
+  // FamPay kholne par history entry banti hai, taaki phone ka back gateway page par laaye
+  const inFam = () => !!(history.state && history.state.fam);
+  const push = () => { if (!inFam()) history.pushState({ fam: 1 }, ""); };
+  try { if (sessionStorage.getItem("eren_gw")) { set(true); push(); } } catch {}
+  addEventListener("popstate", () => set(inFam()));
+  $("gwFam").onclick = () => { set(true); push(); window.erenShow("home"); };
+  $("gwBack").onclick = () => (inFam() ? history.back() : set(false));
   $("gwOut").onclick = () => $("logoutButton").click();
-  $("logoutButton").addEventListener("click", () => set(false));
+  $("logoutButton").addEventListener("click", () => { set(false); history.replaceState(null, ""); });
 })();
 </script>
 </body>
