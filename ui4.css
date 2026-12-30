@@ -57,3 +57,13 @@ body.app:not([data-route=docs]){background:#08090d}
 .pay-row{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .pay-row div{display:grid;min-width:0}.pay-row small{color:var(--muted)}.pay-row b{color:#3ddc97;white-space:nowrap}
 .home-x .card>.btn{margin-top:12px}
+
+/* ---------- light dashboard: white + orange (hatana ho to ye block delete kar do) ---------- */
+#dashboard{--bg:#fff;--card:#fff;--ink:#1f1a14;--muted:#746b5f;--line:#eee5d8;--brand:#ff9d0a;--brand-d:#a35f00;--brand-l:#fff1da;background:#fff;color:var(--ink);color-scheme:light}
+body.app:not([data-route=docs]):has(#dashboard:not(.hidden)){background:#fff}
+#dashboard .side{--brand-d:#a35f00;--brand-l:#fff1da;background:#fffaf2;color:var(--ink)}
+#dashboard .side .logo{color:var(--ink)}
+#dashboard .in,#dashboard .key-box{background:#fffdf9;color:var(--ink)}
+#dashboard .btn-danger{color:#c62f3b;border-color:#f0c4c8}
+#dashboard .pr .amt b,#dashboard .pay-row b,#dashboard .tag.ok{color:#15803d}
+#dashboard .b-paid{background:#e7f6ec;color:#15803d}
