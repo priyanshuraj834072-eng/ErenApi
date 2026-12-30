@@ -109,8 +109,20 @@
 </div>
 
 <div id="dashboard" class="hidden">
-<aside class="side" id="side">
+<div id="gateways">
+<div class="gw-wrap">
 <a href="/" class="logo">Eren<span>Api</span></a>
+<h2>Choose your gateway</h2>
+<div class="card gw"><div><div class="card-title">1. FamPay Gateway</div><p class="note">Free</p></div><button type="button" class="btn btn-primary" id="gwFam">Configure now</button></div>
+<div class="card gw"><div><div class="card-title">2. Paytm for Business</div><p class="note">Coming soon</p></div><button type="button" class="btn" disabled>Coming soon</button></div>
+<div class="card gw"><div><div class="card-title">3. BharatPe</div><p class="note">Coming soon</p></div><button type="button" class="btn" disabled>Coming soon</button></div>
+<div class="card gw"><div><div class="card-title">4. Slice</div><p class="note">Coming soon</p></div><button type="button" class="btn" disabled>Coming soon</button></div>
+<div class="card gw"><div><div class="card-title">5. CWallet</div><p class="note">Coming soon</p></div><button type="button" class="btn" disabled>Coming soon</button></div>
+<button type="button" class="btn" id="gwOut">Sign out</button>
+</div>
+</div>
+<aside class="side" id="side">
+<a href="/" class="logo">FamPay <span>API</span></a>
 <nav>
 <small>Main</small>
 <button type="button" data-v="home">Overview</button>
@@ -123,6 +135,7 @@
 <button type="button" data-v="key">API key</button>
 <a href="#docs">API docs</a>
 <small>Account</small>
+<button type="button" id="gwBack">All gateways</button>
 <button type="button" id="logoutButton">Sign out</button>
 </nav>
 </aside>
@@ -861,5 +874,25 @@ document.querySelectorAll(".step,.head").forEach(x=>{x.classList.add("rv");io.ob
 <script src="/home.js?v=1"></script>
 <script src="/pages.js?v=4"></script>
 <script src="/icons.js?v=3"></script>
+<style>
+#gateways{position:fixed;inset:0;z-index:40;overflow:auto;background:#0a0c11}
+.gw-done #gateways{display:none}
+.gw-wrap{max-width:560px;margin:auto;padding:24px 16px}
+.gw{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0}
+</style>
+<script>
+(() => {
+  const root = document.documentElement, $ = (id) => document.getElementById(id);
+  const set = (done) => {
+    root.classList.toggle("gw-done", done);
+    try { done ? sessionStorage.setItem("eren_gw", "1") : sessionStorage.removeItem("eren_gw"); } catch {}
+  };
+  try { if (sessionStorage.getItem("eren_gw")) set(true); } catch {}
+  $("gwFam").onclick = () => { set(true); window.erenShow("home"); };
+  $("gwBack").onclick = () => set(false);
+  $("gwOut").onclick = () => $("logoutButton").click();
+  $("logoutButton").addEventListener("click", () => set(false));
+})();
+</script>
 </body>
 </html>
