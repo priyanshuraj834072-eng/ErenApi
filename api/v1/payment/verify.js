@@ -30,11 +30,6 @@ async function authenticate(req, db) {
   return uid;
 }
 
-async function subscriptionActive(db, uid) {
-  if (process.env.SKIP_SUBSCRIPTION_CHECK === "true") return true; // testing only
-  const sub = (await db.ref(`merchants/${uid}/subscription`).get()).val();
-  return Boolean(sub && Number(sub.expiresAt) > Date.now());
-}
 
 export default async function handler(req, res) {
   if (req.method !== "POST") {
@@ -47,10 +42,6 @@ export default async function handler(req, res) {
 
     const uid = await authenticate(req, db);
     if (!uid) return reply(res, 401, { success: false, message: "Invalid API key" });
-
-    if (!(await subscriptionActive(db, ownerOf(uid)))) {
-      return reply(res, 402, { success: false, message: "Subscription inactive. Renew to keep verifying payments." });
-    }
 
     let body = req.body;
     if (typeof body === "string") {
