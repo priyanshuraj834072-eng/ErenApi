@@ -23,13 +23,13 @@ export default async function handler(req, res) {
           privateKey: privateKey.replace(/\\n/g, "\n")
         }),
         databaseURL:
-          process.env.FIREBASE_DATABASE_URL
+          "https://erenapi-default-rtdb.firebaseio.com"
       });
     }
 
     return res.status(200).json({
       success: true,
-      service: "Eren Gateway",
+      service: "ErenApi",
       firebaseAdmin: "initialized"
     });
 
