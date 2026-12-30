@@ -6,6 +6,9 @@ import { encrypt, decrypt, signState, verifyState } from "../../lib/crypto.js";
 import { accountId, ownerOf, MAX_ACCOUNTS } from "../../lib/accounts.js";
 import { testLogin } from "../../lib/imap.js";
 
+// "cw" = CWallet ka alag box (uid~cw), FamPay ke 5 slot se alag
+const acctOf = (uid, n) => (n === "cw" ? `${uid}~cw` : accountId(uid, n));
+
 const SCOPE = "https://www.googleapis.com/auth/gmail.readonly";
 // The redirect link always uses the website the merchant is on (it must be added in Google Cloud)
 const redirectUriFor = (req) =>
@@ -45,9 +48,10 @@ async function merchantUid(req, app) {
 
 // Ek hi Gmail do account me na jude
 async function alreadyUsed(db, acct, email) {
+  if (acct.endsWith("~cw")) return false; // CWallet me wahi Gmail alag se jud sakta hai
   const owner = ownerOf(acct);
   for (let n = 1; n <= MAX_ACCOUNTS; n++) {
-    const other = accountId(owner, n);
+    const other = acctOf(owner, n);
     if (other === acct) continue;
     const g = (await db.ref(`merchantSettings/${other}/gmail`).get()).val();
     if (g?.email?.toLowerCase() === email.toLowerCase()) return true;
@@ -67,8 +71,8 @@ export default async function handler(req, res) {
       if (req.method !== "GET") return json(res, 405, { success: false, error: "Method not allowed" });
       const owner = await merchantUid(req, app);
       if (!owner) return json(res, 401, { success: false, error: "Login required" });
-      const all = await Promise.all(Array.from({ length: MAX_ACCOUNTS }, async (_, i) => {
-        const acct = accountId(owner, i + 1);
+      const box = async (n) => {
+        const acct = acctOf(owner, n);
         const [settings, key] = await Promise.all([
           db.ref(`merchantSettings/${acct}`).get(),
           db.ref(`merchantApiKeys/${acct}/status`).get()
@@ -76,14 +80,15 @@ export default async function handler(req, res) {
         const g = settings.val()?.gmail;
         const upi = settings.val()?.upi;
         return {
-          account: i + 1,
+          account: n,
           email: g?.email || null,
           method: g ? (g.appPassword ? "password" : "google") : null,
           upi: upi ? { id: upi.id, name: upi.name || null } : null,
           used: Boolean(g || upi || key.val())
         };
-      }));
-      return json(res, 200, { success: true, max: MAX_ACCOUNTS, accounts: all });
+      };
+      const all = await Promise.all(Array.from({ length: MAX_ACCOUNTS }, (_, i) => box(i + 1)));
+      return json(res, 200, { success: true, max: MAX_ACCOUNTS, accounts: all, cw: await box("cw") });
     }
 
     // 1. The dashboard asks for the Google permission link
@@ -91,7 +96,7 @@ export default async function handler(req, res) {
       if (req.method !== "POST") return json(res, 405, { success: false, error: "Method not allowed" });
       const owner = await merchantUid(req, app);
       if (!owner) return json(res, 401, { success: false, error: "Login required" });
-      const uid = accountId(owner, req.query.account);
+      const uid = acctOf(owner, req.query.account);
       if (!uid) return json(res, 400, { success: false, error: "Invalid account" });
       if (!process.env.GOOGLE_CLIENT_ID || !process.env.GOOGLE_CLIENT_SECRET) {
         return json(res, 500, { success: false, error: "Gmail is not configured on the server" });
@@ -154,7 +159,7 @@ export default async function handler(req, res) {
       if (req.method !== "POST") return json(res, 405, { success: false, error: "Method not allowed" });
       const owner = await merchantUid(req, app);
       if (!owner) return json(res, 401, { success: false, error: "Login required" });
-      const uid = accountId(owner, req.query.account);
+      const uid = acctOf(owner, req.query.account);
       if (!uid) return json(res, 400, { success: false, error: "Invalid account" });
       const email = String(req.body?.email || "").trim().toLowerCase();
       const pass = String(req.body?.password || "").replace(/\s/g, "");
@@ -173,7 +178,7 @@ export default async function handler(req, res) {
       if (req.method !== "GET") return json(res, 405, { success: false, error: "Method not allowed" });
       const owner = await merchantUid(req, app);
       if (!owner) return json(res, 401, { success: false, error: "Login required" });
-      const uid = accountId(owner, req.query.account);
+      const uid = acctOf(owner, req.query.account);
       if (!uid) return json(res, 400, { success: false, error: "Invalid account" });
       const v = (await db.ref(`merchantSettings/${uid}/gmail`).get()).val();
       return json(res, 200, {
@@ -189,7 +194,7 @@ export default async function handler(req, res) {
       if (req.method !== "POST") return json(res, 405, { success: false, error: "Method not allowed" });
       const owner = await merchantUid(req, app);
       if (!owner) return json(res, 401, { success: false, error: "Login required" });
-      const uid = accountId(owner, req.query.account);
+      const uid = acctOf(owner, req.query.account);
       if (!uid) return json(res, 400, { success: false, error: "Invalid account" });
       const ref = db.ref(`merchantSettings/${uid}/gmail`);
       const v = (await ref.get()).val();
