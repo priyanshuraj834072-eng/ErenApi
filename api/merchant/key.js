@@ -26,7 +26,7 @@ function getFirebaseApp() {
       clientEmail,
       privateKey: privateKey.replace(/\\n/g, "\n")
     }),
-    databaseURL: process.env.FIREBASE_DATABASE_URL
+    databaseURL: "https://erenapi-default-rtdb.firebaseio.com"
   });
 }
 
