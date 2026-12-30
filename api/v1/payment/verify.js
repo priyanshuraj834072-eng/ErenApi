@@ -1,39 +1,68 @@
 import { getDatabase } from "firebase-admin/database";
-import { createHash, timingSafeEqual } from "node:crypto";
 import { getFirebaseApp } from "../../../lib/firebase.js";
-import { parseFamPayEmail } from "../../../lib/emailParser.js";
-import { searchPaymentEmails, GmailNotConnectedError } from "../../../lib/gmail.js";
+import { authenticateApiKey } from "../../../lib/apiKey.js";
+import { parseFamPayEmail, parseCwalletEmail } from "../../../lib/emailParser.js";
+import { searchPaymentEmails, searchMails, GmailNotConnectedError } from "../../../lib/gmail.js";
 import { compareNames } from "../../../lib/nameMatch.js";
 
 import { ownerOf, slotOf } from "../../../lib/accounts.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+const CW_SENDERS = (process.env.CWALLET_SENDERS || "cwallet.com").split(",").map((x) => x.trim().toLowerCase()).filter(Boolean);
 
 function reply(res, status, body) {
   res.setHeader("Cache-Control", "no-store");
   return res.status(status).json(body);
 }
 
-// Key format: er_live_<uid>_<64 hex characters>
-async function authenticate(req, db) {
-  const m = (req.headers.authorization || "").match(/^Bearer (er_live_(.+)_([0-9a-f]{64}))$/);
-  if (!m) return null;
-  const apiKey = m[1];
-  const uid = m[2];
-
-  const record = (await db.ref(`merchantApiKeys/${uid}`).get()).val();
-  if (!record || record.status !== "active" || !record.keyHash) return null;
-
-  const given = Buffer.from(createHash("sha256").update(apiKey).digest("hex"));
-  const stored = Buffer.from(String(record.keyHash));
-  if (given.length !== stored.length || !timingSafeEqual(given, stored)) return null;
-  return uid;
-}
-
 async function subscriptionActive(db, uid) {
   if (process.env.SKIP_SUBSCRIPTION_CHECK === "true") return true; // testing only
   const sub = (await db.ref(`merchants/${uid}/subscription`).get()).val();
   return Boolean(sub && Number(sub.expiresAt) > Date.now());
+}
+
+// CWallet: /api/v1/cwallet/verify (vercel.json rewrite se yahin aata hai)
+async function verifyCwallet(req, res, db, uid) {
+  let body = req.body;
+  if (typeof body === "string") {
+    try { body = JSON.parse(body); } catch { body = null; }
+  }
+  const txid = String(body?.txid ?? "").trim();
+  const coin = String(body?.coin || "USDT").trim().toUpperCase();
+  const amount = body?.amount == null ? null : Number(body.amount);
+  if (!/^[A-Za-z0-9]{16,128}$/.test(txid)) return reply(res, 400, { success: false, message: "Send a valid txid" });
+  if (amount !== null && (!Number.isFinite(amount) || amount <= 0)) {
+    return reply(res, 400, { success: false, message: "amount must be a positive number" });
+  }
+
+  let match = null, mismatch = null;
+  for (const raw of await searchMails(uid, txid, CW_SENDERS)) {
+    const p = parseCwalletEmail(raw);
+    if (!p || p.txid.toLowerCase() !== txid.toLowerCase()) continue;
+    if (p.date && Date.now() - new Date(p.date).getTime() > DAY_MS) continue;
+    if (p.coin !== coin) { mismatch = "coin"; continue; }
+    if (amount !== null && Math.abs(p.amount - amount) > 1e-8) { mismatch = "amount"; continue; }
+    match = p;
+    break;
+  }
+  if (!match) {
+    return reply(res, 200, {
+      success: true,
+      received: false,
+      message: mismatch ? `A deposit was found but the ${mismatch} does not match` : "No matching deposit found in the last 24 hours"
+    });
+  }
+
+  // Ek TXID sirf ek baar verify hota hai. FamPay (INR) list se alag node.
+  const result = await db.ref(`cwalletPayments/${ownerOf(uid)}/${match.txid.toLowerCase()}`).transaction((current) =>
+    current ? undefined : { verifiedAt: Date.now(), account: "cw", amount: match.amount, coin: match.coin, date: match.date });
+  if (!result.committed) {
+    return reply(res, 200, { success: true, received: false, already_verified: true, message: "Payment was already verified" });
+  }
+  return reply(res, 200, {
+    success: true, received: true, amount: match.amount, coin: match.coin,
+    txid: match.txid, date: match.date, message: "Payment received successfully"
+  });
 }
 
 export default async function handler(req, res) {
@@ -45,12 +74,15 @@ export default async function handler(req, res) {
   try {
     const db = getDatabase(getFirebaseApp());
 
-    const uid = await authenticate(req, db);
-    if (!uid) return reply(res, 401, { success: false, message: "Invalid API key" });
+    const cw = req.query?.gw === "cw";
+    const uid = await authenticateApiKey(req, db, cw ? "cw" : "fam");
+    if (!uid) return reply(res, 401, { success: false, message: cw ? "Invalid API key. Use the key from the CWallet section." : "Invalid API key" });
 
     if (!(await subscriptionActive(db, ownerOf(uid)))) {
       return reply(res, 402, { success: false, message: "Subscription inactive. Renew to keep verifying payments." });
     }
+
+    if (cw) return await verifyCwallet(req, res, db, uid);
 
     let body = req.body;
     if (typeof body === "string") {
