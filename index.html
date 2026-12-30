@@ -1,39 +1,873 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Eren Gateway</title>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
-<style>
-:root{--bg:#f2f6f4;--ink:#0e3b36;--sun:#f2a900;--line:#cbdad4}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,sans-serif}
-main,header{max-width:680px;margin:auto;padding:18px}header{display:flex;justify-content:space-between;align-items:center}
-h1,h2,b.logo{font-family:'Bricolage Grotesque',sans-serif;line-height:1.1}h1{font-size:clamp(2.2rem,9vw,3.6rem)}
-input,button{font:inherit;width:100%;padding:13px;border-radius:10px;border:1px solid var(--line);margin:5px 0}
-button{background:var(--ink);color:#fff;font-weight:600;cursor:pointer;border:0}button.alt{background:#fff;color:var(--ink);border:1px solid var(--line)}header button{width:auto}
-:focus-visible{outline:3px solid var(--sun)}[hidden]{display:none!important}
-.slip{background:#fff;border-top:6px solid var(--sun);padding:20px;margin:22px 0;box-shadow:6px 6px 0 var(--ink)}
-.slip strong{font:700 3rem 'Bricolage Grotesque'}.slip em{background:var(--sun);font-style:normal}
-.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 0;border-bottom:1px solid var(--line)}.row button{width:auto}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}.card{background:#fff;border:1px solid var(--line);border-top:5px solid var(--sun);border-radius:12px;padding:16px}.ic{display:grid;place-items:center;width:48px;height:48px;border-radius:12px;background:var(--ink);color:var(--sun);font:700 1.5rem 'Bricolage Grotesque'}.card h3{margin:8px 0 0}button:disabled{opacity:.55}.back{width:auto}
-#msg{position:sticky;bottom:0;background:var(--sun);padding:10px 18px;margin:0}code{word-break:break-all}
-</style></head><body>
-<header><b class="logo">Eren Gateway</b><button id="out" class="alt" hidden>Log out</button></header>
-<main id="guest">
- <h1>UPI payments, confirmed from your inbox</h1>
- <p>Every order gets its own paise, so each payment finds the right customer.</p>
- <div class="slip">Order for ₹28<br><strong>₹28<em>.37</em></strong><br>Matched to one order only</div>
- <h2 id="title">Log in</h2>
- <button id="google" class="alt">Continue with Google</button>
- <input id="email" type="email" placeholder="Email" autocomplete="email">
- <input id="pass" type="password" placeholder="Password (8 or more characters)">
- <div id="otpbox" hidden><input id="code" inputmode="numeric" maxlength="6" placeholder="6 digit code"><button id="resend" class="alt">Send code</button></div>
- <button id="go">Log in</button><button id="swap" class="alt">Create a new account</button>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="google-site-verification" content="iVILas09GXcGbWYLwzOwm79VBEomGUjXK7njgHmAm60" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#08090d">
+<meta name="description" content="Eren Gateway checks a UPI payment by UTR or transaction ID against your own inbox and answers yes or no.">
+<title>Eren Gateway: Payment Verification API</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap"></noscript>
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="/style.css?v=4">
+<link rel="stylesheet" href="/ui.css?v=5">
+<link rel="stylesheet" href="/ui4.css?v=5">
+</head>
+<body>
+<div id="topbar"></div>
+<header><div class="container"><nav>
+<a href="/" class="logo"><span class="mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg></span>Eren<span> Gateway</span></a>
+<div class="nav-links"><a href="#docs" id="navDocs">Docs</a><a class="nav-in" href="#login">Sign in</a><a class="btn btn-primary btn-sm" id="navCta" href="#signup">Get API key</a></div>
+</nav></div></header>
+
+<main>
+<div id="view-home">
+<section class="hero"><div class="container hero-grid">
+<div>
+<div class="eyebrow"><i></i>POST /api/v1/payment/verify · 200 OK</div>
+<h1>Check the <em>payment</em>, not the screenshot.</h1>
+<p class="lead">Send a UTR or transaction ID. Eren Gateway looks it up in your payment emails and tells you yes or no.</p>
+<div class="hero-actions"><a href="#signup" class="btn btn-primary">Create account</a><a href="#docs" class="btn btn-ghost">Read the docs</a></div>
+<div class="chips">
+<span><svg class="ico" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg>Your own inbox</span>
+<span><svg class="ico" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg>Exact amount</span>
+<span><svg class="ico" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg>No double credit</span>
+</div>
+</div>
+<div class="stage" id="stage" aria-label="Example: a payment email is matched and verified">
+<div class="float f1"><i>✓</i><div><b>₹250 received</b><small>Matched by UTR</small></div></div>
+<div class="float f2"><i>✕</i><div><b>Duplicate blocked</b><small>Already verified once</small></div></div>
+<article class="paper">
+<div class="p-top"><span>You have successfully received</span><span class="p-chip">email</span></div>
+<div class="p-amt">₹250.0</div>
+<div class="p-from">from <b>RAHUL S</b></div>
+<dl>
+<div><dt>Transaction ID</dt><dd>FMPIB2048117735</dd></div>
+<div><dt>UTR</dt><dd>428917305561</dd></div>
+<div><dt>Date</dt><dd>18 Oct 2026, 14:42 IST</dd></div>
+</dl>
+<div class="scan"></div><div class="stamp">Matched</div>
+</article>
+<div class="link">Eren Gateway checks the email</div>
+<article class="verdict"><pre>{
+  <span class="k">"received"</span>: <span class="n">true</span>,
+  <span class="k">"amount"</span>: <span class="n">250</span>,
+  <span class="k">"utr"</span>: <span class="s">"428917305561"</span>,
+  <span class="k">"sender_name"</span>: <span class="s">"RAHUL S"</span>
+}</pre></article>
+</div>
+</div></section>
+<div class="ticker" aria-hidden="true"><div><span>UPI QR</span><span>UTR CHECK</span><span>AUTO ORDERS</span><span>NAME MATCH</span><span>REST API</span><span>TELEGRAM BOTS</span><span>UPI QR</span><span>UTR CHECK</span><span>AUTO ORDERS</span><span>NAME MATCH</span><span>REST API</span><span>TELEGRAM BOTS</span></div></div>
+
+<section><div class="container">
+<div class="head"><small>Process</small><h2>How it <em>works</em></h2><p>Three steps from "I paid" to "confirmed".</p></div>
+<div class="steps">
+<div class="step"><b>1</b><h3>Customer pays</h3><p>They pay you on UPI and send you the UTR or transaction ID.</p></div>
+<div class="step"><b>2</b><h3>You send us the ID</h3><p>Your site or bot passes that ID to Eren Gateway, with the amount if you want it checked.</p></div>
+<div class="step"><b>3</b><h3>You get the answer</h3><p>Eren Gateway checks your inbox and replies: paid, or not paid.</p></div>
+</div>
+</div></section>
+
+<section class="who"><div class="container">
+<div class="head"><small>Built for</small><h2>Who it is <em>for</em></h2><p>For anyone still checking payment screenshots by hand.</p></div>
+<div class="steps">
+<div class="step"><h3>Bot owners</h3><p>Add wallet top-ups or paid plans to your Telegram bot.</p></div>
+<div class="step"><h3>Online sellers</h3><p>Know a payment is real before you send the order.</p></div>
+<div class="step"><h3>Developers</h3><p>A small REST API for UPI QR codes, orders and UTR checks.</p></div>
+</div>
+</div></section>
+</div>
+
+<section id="get-started" style="padding-top:20px"><div class="container">
+
+<div id="signinCard" class="auth">
+<div class="auth-side"><b>Eren<span> Gateway</span></b><h2>Payments you can trust.</h2><p>One dashboard for your key, inbox and orders.</p>
+<pre>"received": <i>true</i></pre></div>
+<div class="auth-main">
+<h2 id="authTitle">Welcome back</h2>
+<p class="note" id="authSub">Sign in to your dashboard.</p>
+<button class="btn wide" id="startButton" type="button"><svg class="gi" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>Continue with Google</span></button>
+<div class="or">or with email</div>
+<form id="authForm" novalidate>
+<label class="field" id="auNameRow" hidden><span>Your name</span><input class="in" id="auName" autocomplete="name" maxlength="50"></label>
+<label class="field"><span>Email</span><input class="in" id="auEmail" type="email" autocomplete="email" placeholder="you@example.com" required></label>
+<label class="field" id="auCodeRow" hidden><span>6 digit code</span><input class="in" id="auCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
+<label class="field" id="auPassRow"><span id="auPassLabel">Password</span><input class="in" id="auPass" type="password" autocomplete="current-password" minlength="8"></label>
+<label class="check"><input type="checkbox" id="auShow">Show password</label>
+<p class="right" id="auForgotRow"><a href="#forgot">Forgot password?</a></p>
+<button class="btn btn-primary wide" id="auSubmit">Sign in</button>
+</form>
+<p class="status" id="status" role="status" aria-live="polite"></p>
+<p class="switch" id="auSwitch"></p>
+</div>
+</div>
+
+<div id="dashboard" class="hidden">
+<aside class="side" id="side">
+<a href="/" class="logo">Eren<span> Gateway</span></a>
+<nav>
+<small>Main</small>
+<button type="button" data-v="home">Overview</button>
+<button type="button" data-v="gmail">Gmail</button>
+<button type="button" data-v="pay">Payments</button>
+<button type="button" data-v="orders">Orders</button>
+<button type="button" data-v="test">Test payment</button>
+<button type="button" data-v="inv">Invoices</button>
+<small>Developers</small>
+<button type="button" data-v="key">API key</button>
+<a href="#docs">API docs</a>
+<small>Account</small>
+<button type="button" id="logoutButton">Sign out</button>
+</nav>
+</aside>
+<div class="shade" id="shade"></div>
+<div class="main">
+<div class="top"><button type="button" id="menu" aria-label="Open menu">☰</button><h2 id="viewTitle">Overview</h2>
+<div class="who-chip"><div class="avatar" id="avatar">E</div><strong id="accountEmail">—</strong></div></div>
+
+<div class="view" data-view="home">
+<div class="card"><div class="card-title">Payment apps</div><div style="display:flex;align-items:center;gap:12px;padding:10px 0"><b style="display:grid;place-items:center;width:40px;height:40px;border-radius:10px;border:1px solid currentColor">F</b><strong style="flex:1">FamPay</strong><button type="button" class="btn btn-primary btn-sm" onclick="window.erenShow('gmail')">Configure now</button></div><div style="display:flex;align-items:center;gap:12px;padding:10px 0"><b style="display:grid;place-items:center;width:40px;height:40px;border-radius:10px;border:1px solid currentColor">P</b><strong style="flex:1">Paytm for Business</strong><button type="button" class="btn btn-sm" disabled>Coming soon</button></div><div style="display:flex;align-items:center;gap:12px;padding:10px 0"><b style="display:grid;place-items:center;width:40px;height:40px;border-radius:10px;border:1px solid currentColor">B</b><strong style="flex:1">BharatPe</strong><button type="button" class="btn btn-sm" disabled>Coming soon</button></div><div style="display:flex;align-items:center;gap:12px;padding:10px 0"><b style="display:grid;place-items:center;width:40px;height:40px;border-radius:10px;border:1px solid currentColor">S</b><strong style="flex:1">Slice</strong><button type="button" class="btn btn-sm" disabled>Coming soon</button></div><div style="display:flex;align-items:center;gap:12px;padding:10px 0"><b style="display:grid;place-items:center;width:40px;height:40px;border-radius:10px;border:1px solid currentColor">C</b><strong style="flex:1">CWallet</strong><button type="button" class="btn btn-sm" disabled>Coming soon</button></div></div>
+<div class="card"><div class="card-title">Get ready to take payments</div><div id="stepList"></div></div>
+<div class="stats">
+<div class="stat"><span>Today</span><b id="statToday">₹0</b><small id="statTodaySub">0 payments</small></div>
+<div class="stat"><span>Last 7 days</span><b id="statWeek">₹0</b><small id="statWeekSub">0 payments</small></div>
+<div class="stat"><span>This month</span><b id="statMonth">₹0</b><small id="statMonthSub">0 payments</small></div>
+<div class="stat"><span>All time</span><b id="statAll">₹0</b><small id="statAllSub">0 payments</small></div>
+</div>
+</div>
+
+<div class="view" data-view="gmail">
+<div class="card">
+<div class="card-title">Connected Gmail</div>
+<p class="note">Each Gmail gets its own API key and UPI ID. You can connect up to 5.</p>
+<div id="gmList"></div>
+<button class="btn btn-primary wide hidden" id="gmMore" type="button">+ Connect more</button>
+<p id="gmailStatus" class="status" role="status" aria-live="polite"></p>
+</div>
+<div id="gmailEmpty" class="hidden">
+<div class="card"><div class="card-title">Option 1 · App Password</div>
+<ol class="note">
+<li>Turn on 2-Step Verification in your Google account.</li>
+<li><a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener">Create an App Password</a>.</li>
+<li>Paste the 16 letter code below. It is stored encrypted.</li>
+</ol>
+<p class="note">An App Password gives access to your whole mailbox, so use a separate Gmail that only receives FamPay emails.</p>
+<label class="field"><span>Gmail address</span><input class="in" id="apEmail" type="email" placeholder="you@gmail.com"></label>
+<label class="field"><span>App Password</span><input class="in" id="apPass" type="password" autocomplete="off" placeholder="16 letters"></label>
+<button class="btn btn-primary wide" id="apSave" type="button">Connect with App Password</button></div>
+<div class="card"><div class="card-title">Option 2 · Sign in with Google</div>
+<p class="note">One click, read-only access.</p>
+<button class="btn wide" id="gmailConnect" type="button" hidden style="display:none"><svg class="gm-i" viewBox="0 0 52 42" aria-hidden="true"><path fill="#4285F4" d="M3.5 42H12V21.5L0 12.5v26C0 40.4 1.6 42 3.5 42z"/><path fill="#34A853" d="M40 42h8.5c1.9 0 3.5-1.6 3.5-3.5v-26l-12 9V42z"/><path fill="#FBBC04" d="M40 3.5v18l12-9V7c0-4.4-5-6.9-8.5-4.3L40 3.5z"/><path fill="#EA4335" d="M12 21.5v-18L26 14 40 3.5v18L26 32 12 21.5z"/><path fill="#C5221F" d="M0 7v5.5l12 9v-18L8.5 2.7C5 0.1 0 2.6 0 7z"/></svg><span>Connect Gmail</span></button></div>
+</div>
+</div>
+
+<div class="view" data-view="test" hidden>
+<div class="card"><div class="card-title">1. Generate a QR</div>
+<p class="note">A QR for exactly this amount, paid to your saved UPI ID.</p>
+<label class="field"><span>Gmail account</span><select class="in acct-pick" id="tpAcct"></select></label>
+<label class="field"><span>Amount (₹)</span><input class="in" id="tpAmt" inputmode="decimal" value="1"></label>
+<button class="btn btn-primary wide" id="tpGo" type="button">Generate QR</button>
+<div id="tpBox" class="tp" hidden><img id="tpImg" alt="UPI QR code"><b id="tpPay"></b></div>
+<p class="status" id="tpStatus" role="status"></p></div>
+<div class="card"><div class="card-title">2. Verify by UTR</div>
+<p class="note">Enter the UTR or FamPay transaction ID after paying.</p>
+<label class="field"><span>UTR / Txn ID</span><input class="in" id="tpUtr" placeholder="12 digit UTR or FMPIB…"></label>
+<button class="btn btn-primary wide" id="tpVerify" type="button">Verify payment</button>
+<p class="status" id="tpResult" role="status"></p></div>
+</div>
+
+<div class="view" data-view="inv" hidden>
+<div class="stats" style="margin-bottom:16px"><div class="card"><small>Paid</small><div class="card-title" id="invPaid">0</div></div><div class="card"><small>Waiting</small><div class="card-title" id="invWait">0</div></div></div>
+<div class="card"><div class="card-title">New invoice</div><p class="note">Creates a payment link you can share anywhere.</p>
+<label class="field"><span>Gmail account</span><select class="in acct-pick" id="invAcct"></select></label>
+<label class="field"><span>Amount (₹)</span><input class="in" id="invAmt" inputmode="decimal" placeholder="499"></label>
+<label class="field"><span>What is it for?</span><input class="in" id="invTitle" maxlength="80" placeholder="Premium plan, 1 month"></label>
+<label class="field"><span>Customer name (optional)</span><input class="in" id="invCust" maxlength="50"></label>
+<label class="field"><span>Link expires</span><select class="in" id="invDays"><option value="1">In 1 day</option><option value="7" selected>In 7 days</option><option value="30">In 30 days</option></select></label>
+<button class="btn btn-primary wide" id="invGo" type="button">Create invoice link</button><p class="status" id="invStatus" role="status"></p></div>
+<div class="card"><div class="card-title">Your invoices</div><div id="invList"></div></div>
+</div>
+
+<div class="view" data-view="key">
+<div id="acctList"></div>
+<button class="btn wide" id="acctMore" type="button">+ Connect more Gmail</button>
+</div>
+
+<div class="view" data-view="pay">
+<div class="card">
+<div class="card-head"><div class="card-title">Payments received</div><button class="btn btn-sm" id="refreshDash" type="button">Refresh</button></div>
+<div id="paymentsList"><div class="sk"></div><div class="sk"></div></div>
+<p class="note">Days use Indian time (IST).</p>
+</div>
+</div>
+
+<div class="view" data-view="orders">
+<div class="card">
+<div class="card-title">Orders</div>
+<p class="note">Orders your site or bot created for automatic payment detection.</p>
+<div id="ordersList"><p class="pempty">No orders yet.</p></div>
+</div>
+</div>
+</div>
+</div>
+
+</div></section>
+<div id="view-docs" class="container" hidden style="padding-bottom:70px">
+<div class="page-head"><h1>API docs</h1><p>Pick the system you want, copy its docs, and paste them into ChatGPT or Claude to build the integration.</p>
+<div class="copygrid">
+<div><button class="btn btn-primary" id="copyUtr" type="button">Copy UTR verify docs</button><p>The customer sends the UTR, you verify it.</p></div>
+<div><button class="btn" id="copyName" type="button">Copy Name + UTR verify docs</button><p>Same as UTR verify, plus a payer name check.</p></div>
+<div><button class="btn" id="copyAuto" type="button">Copy Automatic docs</button><p>No UTR needed. A QR with the amount, and the payment is detected by itself.</p></div>
+</div>
+<textarea id="allDocs" class="in hidden" rows="10" readonly style="margin-top:12px"></textarea></div>
+
+<div class="jump" id="jump"><button type="button" data-j="d-verify">Verify</button><button type="button" data-j="d-orders">Orders</button><button type="button" data-j="d-qr">QR</button></div>
+<div class="panel" id="d-verify">
+<h2>Verify a payment</h2>
+<p>Send a UTR or a transaction ID. Add the amount if it must match exactly.</p>
+<div class="ep"><span class="m">POST</span><code>/api/v1/payment/verify</code><button class="btn btn-sm copy" type="button" id="copyCurl">Copy cURL</button></div>
+<div class="sub">Header</div>
+<code class="block">Authorization: Bearer YOUR_API_KEY</code>
+<div class="sub">Request body</div>
+<div class="tabs" role="tablist">
+<button class="tab" role="tab" aria-selected="true" data-g="q" data-k="utr">By UTR</button>
+<button class="tab" role="tab" aria-selected="false" data-g="q" data-k="tid">By transaction ID</button>
+<button class="tab" role="tab" aria-selected="false" data-g="q" data-k="name">With name check</button>
+</div>
+<pre class="block" id="reqView"></pre>
+<div class="tw"><table>
+<tr><th>Request field</th><th>Meaning</th></tr>
+<tr><td>utr</td><td>UTR of the payment. Send this or transaction_id.</td></tr>
+<tr><td>transaction_id</td><td>Transaction ID of the payment. Send this or utr.</td></tr>
+<tr><td>amount</td><td>Optional. When sent, it must match exactly.</td></tr>
+<tr><td>expected_name</td><td>Optional. The customer's KYC name. The payer name in the email must match it, otherwise the payment is rejected.</td></tr>
+<tr><td>strict_name</td><td>Optional. true accepts only a full name match. Default accepts full or partial.</td></tr>
+</table></div>
+<div class="sub">Response</div>
+<div class="tabs" role="tablist">
+<button class="tab" role="tab" aria-selected="true" data-g="r" data-k="ok">Received</button>
+<button class="tab" role="tab" aria-selected="false" data-g="r" data-k="nf">Not found</button>
+<button class="tab" role="tab" aria-selected="false" data-g="r" data-k="dup">Already verified</button>
+<button class="tab" role="tab" aria-selected="false" data-g="r" data-k="nm">Name mismatch</button>
+<button class="tab" role="tab" aria-selected="false" data-g="r" data-k="err">Error</button>
+</div>
+<pre class="block" id="respView"></pre>
+<div class="tw"><table>
+<tr><th>Field</th><th>Meaning</th></tr>
+<tr><td>success</td><td>The request itself went through.</td></tr>
+<tr><td>received</td><td>The payment was found and matched.</td></tr>
+<tr><td>amount</td><td>Amount that came in. null when nothing matched.</td></tr>
+<tr><td>transaction_id</td><td>The matched transaction ID.</td></tr>
+<tr><td>utr</td><td>UTR from the payment email, if it had one.</td></tr>
+<tr><td>sender_name</td><td>Name of the payer, or null.</td></tr>
+<tr><td>already_verified</td><td>Same payment was verified before. Never credit it twice.</td></tr>
+<tr><td>name_match</td><td>Only when expected_name was sent: full, partial or none.</td></tr>
+</table></div>
+<div class="tw"><table>
+<tr><th>HTTP</th><th>When</th></tr>
+<tr><td>200</td><td>Verification ran. Read received for the result.</td></tr>
+<tr><td>400</td><td>Broken JSON, or a missing or badly formatted utr / transaction_id.</td></tr>
+<tr><td>401</td><td>API key missing or wrong.</td></tr>
+<tr><td>402</td><td>Subscription inactive.</td></tr>
+<tr><td>500</td><td>Server problem, usually the Gmail connection.</td></tr>
+</table></div>
+</div>
+
+<div class="panel" id="d-orders">
+<h2>Automatic payments (orders)</h2>
+<p>No UTR needed. Create an order, show the QR, and Eren Gateway finds the payment in the merchant's inbox by itself. Your server asks for the order status every 5 seconds.</p>
+<div class="ep"><span class="m">POST</span><code>/api/v1/orders</code></div>
+<div class="sub">Request body</div>
+<pre class="block">{
+  "amount": 28,
+  "reference": "user_42",
+  "expires_in_minutes": 5
+}</pre>
+<div class="sub">Response (HTTP 201)</div>
+<pre class="block">{
+  "success": true,
+  "order_id": "ord_9f2c1a7b3d40",
+  "status": "pending",
+  "amount": 28,
+  "pay_amount": 28.37,
+  "currency": "INR",
+  "reference": "user_42",
+  "expires_at": "2026-10-30T09:35:00.000Z",
+  "expires_in_seconds": 300,
+  "message": "Waiting for payment.",
+  "upi_link": "upi://pay?pa=you@fam&am=28.37&cu=INR",
+  "qr_url": "https://your-site/api/v1/qr?...&format=png"
+}</pre>
+<p style="color:var(--muted);font-size:14px;margin-top:12px">The customer must pay exactly <b>pay_amount</b>. It has a few extra paise so every open order has its own amount. The QR already contains it. Credit the customer <b>amount</b>, not pay_amount.</p>
+<div class="ep" style="margin-top:22px"><span class="m">GET</span><code>/api/v1/orders/{order_id}</code></div>
+<div class="sub">Response when paid</div>
+<pre class="block">{
+  "success": true,
+  "order_id": "ord_9f2c1a7b3d40",
+  "status": "paid",
+  "amount": 28,
+  "pay_amount": 28.37,
+  "credit_amount": 28,
+  "paid_at": "2026-10-30T09:32:10.000Z",
+  "payment": {
+    "amount": 28.37,
+    "transaction_id": "FMPIB2048117735",
+    "utr": "428917305561",
+    "sender_name": "RAHUL S",
+    "date": "2026-10-30T15:02:00+05:30"
+  },
+  "message": "Payment received. Credit the customer."
+}</pre>
+<div class="tw"><table>
+<tr><th>status</th><th>What to do</th></tr>
+<tr><td>pending</td><td>Keep asking every 5 seconds.</td></tr>
+<tr><td>paid</td><td>Credit the customer credit_amount. Stop asking.</td></tr>
+<tr><td>expired</td><td>Stop asking. If late_payment is present, a payment came too late: do not credit it.</td></tr>
+</table></div>
+<div class="tw"><table>
+<tr><th>HTTP</th><th>When</th></tr>
+<tr><td>400</td><td>Bad amount, bad order id, or no saved UPI ID.</td></tr>
+<tr><td>401</td><td>API key missing or wrong.</td></tr>
+<tr><td>402</td><td>Subscription inactive.</td></tr>
+<tr><td>404</td><td>Order not found.</td></tr>
+<tr><td>429</td><td>Too many open orders for this amount. Try again in a few minutes.</td></tr>
+<tr><td>500</td><td>Server problem, usually the Gmail connection.</td></tr>
+</table></div>
+</div>
+
+<div class="panel" id="d-qr">
+<h2>UPI QR (optional)</h2>
+<p>Returns a standard upi://pay QR as an SVG image. Skip it if you already have your own QR.</p>
+<div class="ep"><span class="m">GET</span><code>/api/v1/qr</code></div>
+<code class="block" id="qrUrlDoc"></code>
+<div class="sub">Or use your saved UPI ID</div>
+<p style="color:var(--muted);font-size:14px;margin-bottom:10px">Save your UPI ID once in the dashboard. Then skip upi_id and send your API key. Add format=png for a PNG image (works with Telegram).</p>
+<code class="block" id="qrSavedDoc"></code>
+</div>
+
+
+</div>
 </main>
-<main id="dash" hidden>
-<section id="boards"><h2>Payment providers</h2><div class="grid"><article class="card"><span class="ic" aria-hidden="true">F</span><h3>FamPay</h3><p>Free</p><button data-p="fampay">Configure now</button></article><article class="card"><span class="ic" aria-hidden="true">P</span><h3>Paytm for Business</h3><p>Coming soon</p><button data-p="paytm" class=alt>View details</button></article><article class="card"><span class="ic" aria-hidden="true">B</span><h3>BharatPe</h3><p>Coming soon</p><button data-p="bharatpe" class=alt>View details</button></article><article class="card"><span class="ic" aria-hidden="true">S</span><h3>Slice</h3><p>Coming soon</p><button data-p="slice" class=alt>View details</button></article><article class="card"><span class="ic" aria-hidden="true">C</span><h3>CWallet</h3><p>Coming soon</p><button data-p="cwallet" class=alt>View details</button></article></div></section>
-<section id="fam" hidden><button class="alt back">Back to providers</button>
- <h2>FamPay <span id="count"></span></h2><div id="list"></div>
- <div id="add"><input id="gm" type="email" placeholder="Gmail that receives FamPay emails"><input id="ap" type="password" placeholder="16 letter App Password"><button id="connect">Connect Gmail</button></div></section>
-<section id="soon" hidden><button class="alt back">Back to providers</button>
- <h2 id="sname"></h2><h3>How it will work</h3><p id="show"></p>
- <h3>Subscription</h3><p>Price: coming soon</p><button disabled>Coming soon</button></section>
-</main>
-<p id="msg" role="status" hidden></p>
-<script type="module" src="/app.js"></script></body></html>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<dialog id="confirmDialog" aria-labelledby="dlgTitle">
+<h3 id="dlgTitle">Generate a new key?</h3>
+<p id="dlgText">Your current key stops working right away. Anything that uses it will need the new key.</p>
+<div class="dlg-actions"><button class="btn" id="dlgCancel" type="button">Cancel</button><button class="btn btn-primary" id="dlgOk" type="button">Generate new key</button></div>
+</dialog>
+
+<footer><div class="container footer-inner">
+<a href="/" class="logo"><span class="mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg></span>Eren<span> Gateway</span></a>
+<span>© <span id="year"></span> Eren Gateway</span>
+<div style="display:flex;gap:18px;flex-wrap:wrap"><a href="#docs">Docs</a><a href="/privacy.html">Privacy policy</a><a href="/terms.html">Terms of service</a></div>
+</div></footer>
+
+<script type="module">
+let auth,provider,db,ref,update,signInWithPopup,signOut,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword;
+// Firebase loads when the browser is idle, so the page opens faster
+const fbReady=new Promise(res=>{
+  const go=async()=>{
+    const m=await import("/firebase.js?v=2");
+    ({auth,provider,db,ref,update,signInWithPopup,signOut,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword}=m);
+    res();
+  };
+  const start=()=>{let s=0;try{s=localStorage.getItem("eren_in")==="1";}catch{}if(s)go();else if("requestIdleCallback" in window)requestIdleCallback(go,{timeout:2500});else setTimeout(go,300);};
+  if(document.readyState==="complete")start();
+  else addEventListener("load",start,{once:true});
+});
+const $=id=>document.getElementById(id);
+$("year").textContent=new Date().getFullYear();
+requestAnimationFrame(()=>$("stage").classList.add("run"));
+
+/* confirm popup */
+const dlg=$("confirmDialog");
+window.confirmBox=confirmBox;
+function confirmBox(o={}){
+  $("dlgTitle").textContent=o.title||"Generate a new key?";
+  $("dlgText").textContent=o.text||"Your current key stops working right away. Anything that uses it will need the new key.";
+  $("dlgOk").textContent=o.ok||"Generate new key";
+  return new Promise(res=>{
+    const done=v=>{dlg.close();$("dlgOk").onclick=$("dlgCancel").onclick=null;res(v);};
+    $("dlgOk").onclick=()=>done(true);$("dlgCancel").onclick=()=>done(false);
+    dlg.addEventListener("cancel",()=>res(false),{once:true});
+    dlg.showModal();
+  });
+}
+
+const startButton=$("startButton"),logoutButton=$("logoutButton"),status=$("status"),dashboard=$("dashboard"),signinCard=$("signinCard"),accountEmail=$("accountEmail");
+
+/* ---------- Payments and orders ---------- */
+const paymentsList=$("paymentsList"),ordersList=$("ordersList");
+const money=n=>"₹"+Number(n||0).toLocaleString("en-IN",{maximumFractionDigits:2});
+const when=(iso,ms)=>{const d=iso?new Date(iso):new Date(ms);return isNaN(d)?"":d.toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short"});};
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
+const plural=n=>n+(n===1?" payment":" payments");
+
+/* history: 6 rows at first, then "Show more" */
+function pageIt(box,items,mk,n=6){
+  let shown=0;const more=el("button","btn btn-sm more");more.type="button";
+  const step=()=>{items.slice(shown,shown+n).forEach(i=>box.insertBefore(mk(i),more));shown=Math.min(items.length,shown+n);
+    if(shown>=items.length)more.remove();else more.textContent="Show more ("+(items.length-shown)+" left)";};
+  more.onclick=step;box.appendChild(more);step();
+}
+function renderStats(s){
+  cu("statToday",s.today.total);
+  $("statTodaySub").textContent=plural(s.today.count)+" · Yesterday "+money(s.yesterday.total);
+  cu("statWeek",s.week.total);$("statWeekSub").textContent=plural(s.week.count);
+  cu("statMonth",s.month.total);$("statMonthSub").textContent=plural(s.month.count);
+  cu("statAll",s.all.total);$("statAllSub").textContent=plural(s.all.count);
+}
+function renderPayments(items){
+  paymentsList.textContent="";
+  if(!items.length){paymentsList.appendChild(el("p","pempty","No payments yet. They show up here after your site verifies one."));return;}
+  pageIt(paymentsList,items,it=>{
+    const row=el("div","pr"),who=el("div","who");
+    who.appendChild(el("b",null,it.sender_name||"Unknown payer"));
+    who.appendChild(el("small",null,window.erenAccounts.name(it.account)));
+    if(it.transaction_id)who.appendChild(el("small",null,it.transaction_id));
+    who.appendChild(el("small",null,it.utr?("UTR "+it.utr):"No UTR"));
+    if(it.source==="order")who.appendChild(el("span","tagx","Order"));
+    if(it.source==="late_order")who.appendChild(el("span","tagx","Late order"));
+    const amt=el("div","amt");
+    amt.appendChild(el("b",null,"+"+money(it.amount)));
+    amt.appendChild(el("time",null,when(it.date,it.verified_at)));
+    row.append(who,amt);return row;
+  });
+}
+function renderOrders(items){
+  ordersList.textContent="";
+  if(!items.length){ordersList.appendChild(el("p","pempty","No orders yet."));return;}
+  pageIt(ordersList,items,o=>{
+    const row=el("div","pr"),who=el("div","who");
+    who.appendChild(el("b",null,money(o.pay_amount)));
+    who.appendChild(el("small",null,o.id+(o.reference?" · "+o.reference:"")+" · "+window.erenAccounts.name(o.account)));
+    if(o.late)who.appendChild(el("span","tagx","Late payment"));
+    const right=el("div","amt");
+    right.appendChild(el("span","badge b-"+o.status,o.status));
+    right.appendChild(el("time",null,when(null,o.created_at)));
+    row.append(who,right);return row;
+  });
+}
+async function loadDash(){
+  if(!auth||!auth.currentUser)return;
+  skel(paymentsList);
+  try{
+    const tk=await auth.currentUser.getIdToken();
+    const r=await fetch("/api/merchant/payments",{headers:{"Authorization":"Bearer "+tk}});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok||!d.success)throw new Error(d.error||"Could not load payments");
+    renderStats(d.stats);renderPayments(d.payments);renderOrders(d.orders);
+    document.dispatchEvent(new CustomEvent("eren:data",{detail:d}));
+  }catch(e){paymentsList.textContent=e.message||"Could not load payments";}
+}
+$("refreshDash").addEventListener("click",loadDash);
+
+/* ---------- sign in / sign up / forgot password ---------- */
+const auEmail=$("auEmail"),auPass=$("auPass"),auCode=$("auCode"),auSubmit=$("auSubmit");
+let mode="login",codeSent=false;
+const MODES={
+  login:["Welcome back","Sign in to your dashboard.","Sign in",'New here? <a href="#signup">Create account</a>'],
+  signup:["Create your account","Use your email and a password of 8 or more characters.","Sign up",'Have an account? <a href="#login">Sign in</a>'],
+  forgot:["Reset password","We will email you a 6 digit code.","Send code",'<a href="#login">Back to sign in</a>']
+};
+function setMode(m){
+  mode=m;codeSent=false;const[t,sb,b,sw]=MODES[m];
+  $("authTitle").textContent=t;$("authSub").textContent=sb;auSubmit.textContent=b;$("auSwitch").innerHTML=sw;
+  $("auNameRow").hidden=m!=="signup";$("auPassRow").hidden=m==="forgot";$("auShow").parentElement.hidden=m==="forgot";
+  $("auCodeRow").hidden=true;$("auForgotRow").hidden=m!=="login";
+  $("auPassLabel").textContent="Password";auPass.value=auCode.value="";auEmail.readOnly=false;
+  auPass.autocomplete=m==="login"?"current-password":"new-password";status.textContent="";
+}
+$("auShow").addEventListener("change",e=>{auPass.type=e.target.checked?"text":"password";});
+const ERRORS={
+  "auth/email-already-in-use":"This email already has an account. Sign in, or use Forgot password.",
+  "auth/invalid-credential":"Wrong email or password.",
+  "auth/invalid-email":"Enter a valid email.",
+  "auth/too-many-requests":"Too many tries. Wait a little and retry.",
+  "auth/operation-not-allowed":"Email sign-in is not turned on in Firebase.",
+  "auth/popup-closed-by-user":"Login cancelled.",
+  "auth/popup-blocked":"Login popup was blocked. Allow popups and retry.",
+  "auth/unauthorized-domain":"This domain is not authorized in Firebase."
+};
+const fail=e=>{status.textContent=ERRORS[e.code]||e.message||"Something went wrong. Try again.";};
+async function saveMerchant(user){
+  try{await update(ref(db,"merchants/"+user.uid),{email:user.email,registeredAt:new Date().toISOString()});}
+  catch(e){console.error("Could not save the account:",e);}
+}
+async function authPost(action,body){
+  const r=await fetch("/api/auth/"+action,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok||!d.success)throw new Error(d.error||"Request failed");
+}
+$("authForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const email=auEmail.value.trim(),password=auPass.value;
+  if(!email){status.textContent="Enter your email.";return;}
+  if(mode!=="forgot"&&!password){status.textContent="Enter your password.";return;}
+  if((mode==="signup"||codeSent)&&password.length<8){status.textContent="Password must be at least 8 characters.";return;}
+  auSubmit.disabled=true;status.textContent="Please wait…";
+  try{
+    await fbReady;
+    if(mode==="forgot"&&!codeSent){
+      await authPost("forgot",{email});
+      codeSent=true;auEmail.readOnly=true;$("auCodeRow").hidden=$("auPassRow").hidden=false;
+      $("auShow").parentElement.hidden=false;$("auPassLabel").textContent="New password";auSubmit.textContent="Change password";
+      status.textContent="If this email has an account, a code is on its way. Check spam too. You can ask again after 1 minute.";
+    }else if(mode==="forgot"){
+      await authPost("reset",{email,code:auCode.value.trim(),password});
+      location.hash="#login";setTimeout(()=>{status.textContent="Password changed. Sign in now.";},50);
+    }else{
+      const fullName=$("auName").value.trim();
+      if(mode==="signup"&&!fullName){status.textContent="Enter your name.";return;}
+      if(mode==="signup"){
+        if($("auCodeRow").hidden){
+          await authPost("otp",{email});
+          $("auCodeRow").hidden=false;auSubmit.textContent="Verify and create account";
+          status.textContent="Code sent to your email. To resend, clear the code box and tap the button after 1 minute.";
+          return;
+        }
+        if(!auCode.value.trim()){await authPost("otp",{email});status.textContent="Code sent again.";return;}
+        await authPost("register",{email,password,code:auCode.value.trim()});
+      }
+      const {user}=await signInWithEmailAndPassword(auth,email,password);
+      auPass.value="";status.textContent="";
+      if(mode==="signup"){
+        const {updateProfile}=await import("https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js");
+        await updateProfile(user,{displayName:fullName});
+        accountEmail.textContent=fullName;$("avatar").textContent=fullName.charAt(0).toUpperCase();
+        await saveMerchant(user);
+      }
+    }
+  }catch(err){fail(err);}
+  finally{auSubmit.disabled=false;}
+});
+
+/* ---------- sign in state ---------- */
+function setNav(inn){
+  document.body.classList.toggle("app",inn);
+  try{localStorage.setItem("eren_in",inn?"1":"0");}catch{}
+}
+function showSignedInUser(user){
+  setNav(true);
+  signinCard.classList.add("hidden");dashboard.classList.remove("hidden");
+  accountEmail.textContent=user.displayName||user.email||"Account";
+  $("avatar").textContent=(user.displayName||user.email||"?").charAt(0).toUpperCase();
+  status.textContent="";
+}
+function showSignedOut(){
+  setNav(false);
+  window.erenAccounts?.clear();
+  paymentsList.textContent="";ordersList.textContent="";
+  dashboard.classList.add("hidden");signinCard.classList.remove("hidden");
+}
+fbReady.then(()=>{onAuthStateChanged(auth,user=>{
+  if(user){showSignedInUser(user);window.erenAccounts.load();loadDash();}
+  else showSignedOut();
+});});
+
+startButton.addEventListener("click",async()=>{
+  startButton.disabled=true;status.textContent="Opening Google login…";
+  await fbReady;
+  try{
+    const {user}=await signInWithPopup(auth,provider);
+    if(!user.email)throw new Error("Google account email is unavailable.");
+    await saveMerchant(user);
+  }catch(error){fail(error);}
+  finally{startButton.disabled=false;}
+});
+logoutButton.addEventListener("click",async()=>{
+  logoutButton.disabled=true;
+  try{window.erenAccounts.clear();await signOut(auth);location.hash="#login";}
+  catch(error){console.error("Sign-out error:",error);}
+  finally{logoutButton.disabled=false;}
+});
+
+/* short press animation on every button */
+document.addEventListener("click",e=>{
+  const x=e.target.closest(".btn,.tab");
+  if(!x||x.tagName==="A"||x.classList.contains("ibtn")||x.disabled||x.classList.contains("tapped"))return;
+  x.classList.add("tapped");
+  setTimeout(()=>x.classList.remove("tapped"),350);
+});
+/* instant feedback when moving to another page */
+document.addEventListener("click",e=>{
+  const a=e.target.closest("a[href]");
+  if(!a)return;
+  const u=new URL(a.href,location.href);
+  if(u.origin===location.origin&&u.pathname!==location.pathname)document.getElementById("topbar").classList.add("on");
+});
+
+/* ---------- docs (same page, instant) ---------- */
+{
+const BASE=location.origin;
+
+const D={
+ q:{utr:'{\n  "utr": "428917305561",\n  "amount": 250\n}',tid:'{\n  "transaction_id": "FMPIB2048117735",\n  "amount": 250\n}',
+  name:'{\n  "utr": "428917305561",\n  "amount": 250,\n  "expected_name": "Rahul Sharma",\n  "strict_name": false\n}'},
+ r:{ok:'{\n  "success": true,\n  "received": true,\n  "amount": 250,\n  "currency": "INR",\n  "transaction_id": "FMPIB2048117735",\n  "utr": "428917305561",\n  "sender_name": "RAHUL S",\n  "date": "2026-10-18T14:42:00+05:30",\n  "message": "Payment received successfully"\n}',
+ nf:'{\n  "success": true,\n  "received": false,\n  "message": "No matching payment found in the last 24 hours"\n}',
+ nm:'{\n  "success": true,\n  "received": false,\n  "name_match": "none",\n  "sender_name": "RAHUL S",\n  "message": "Payment found but the payer name does not match"\n}',
+ dup:'{\n  "success": true,\n  "received": false,\n  "already_verified": true,\n  "message": "Payment was already verified"\n}',
+ err:'// HTTP 401\n{\n  "success": false,\n  "message": "Invalid API key"\n}'}};
+const views={q:$("reqView"),r:$("respView")};
+views.q.textContent=D.q.utr;views.r.textContent=D.r.ok;
+document.querySelectorAll(".tab").forEach(t=>t.addEventListener("click",()=>{
+  const g=t.dataset.g;
+  document.querySelectorAll('.tab[data-g="'+g+'"]').forEach(x=>x.setAttribute("aria-selected",x===t));
+  views[g].textContent=D[g][t.dataset.k];
+}));
+$("qrUrlDoc").textContent=`GET ${BASE}/api/v1/qr?upi_id=merchant@upi&amount=250&name=My%20Store&note=Order%204821`;
+$("qrSavedDoc").textContent=`GET ${BASE}/api/v1/qr?amount=250&format=png\nAuthorization: Bearer YOUR_API_KEY`;
+$("copyCurl").addEventListener("click",async()=>{
+  const c=`curl -X POST ${BASE}/api/v1/payment/verify -H "Authorization: Bearer YOUR_API_KEY" -H "Content-Type: application/json" -d '{"utr":"428917305561","amount":250}'`;
+  try{await navigator.clipboard.writeText(c);$("copyCurl").textContent="Copied";toast("cURL copied");}catch{$("copyCurl").textContent="Copy failed";}
+  setTimeout(()=>$("copyCurl").textContent="Copy cURL",1500);
+});
+
+function authText(){
+  return `Eren Gateway payment verification API (v1)
+Base URL: ${BASE}
+Authentication: send your API key in this header on every request
+Authorization: Bearer YOUR_API_KEY
+All requests and responses are JSON. Never put the API key in frontend code; call the API from your server or bot.`;
+}
+function verifyText(withName){
+  const q=D.q,r=D.r;
+  return `=== POST /api/v1/payment/verify ===
+Checks whether a UPI payment (FamPay) really arrived, by looking in the merchant's connected inbox.
+Send a UTR or a transaction ID. Optionally add the amount${withName?" and the customer's KYC name":""}.
+
+Request fields:
+- utr (string): UTR of the payment. Send this or transaction_id.
+- transaction_id (string): Transaction ID of the payment (like FMPIB...). Send this or utr.
+- amount (number, optional): when sent, it must match exactly.${withName?`
+- expected_name (string, optional): the customer's KYC name. The payer name in the payment email must match it, otherwise the payment is rejected.
+- strict_name (boolean, optional): true accepts only a full name match. Default accepts full or partial.`:""}
+
+Request example, by UTR:
+${q.utr}
+
+Request example, by transaction ID:
+${q.tid}
+${withName?`
+Request example, with name check:
+${q.name}
+`:""}
+Response, payment received (HTTP 200):
+${r.ok}
+
+Response, payment not found (HTTP 200):
+${r.nf}
+
+Response, already verified (HTTP 200). Never credit this payment again:
+${r.dup}
+${withName?`
+Response, name mismatch (HTTP 200). The payment is not used up, so a retry with the right name can still succeed:
+${r.nm}
+`:""}
+Response, error:
+${r.err}
+
+Response fields:
+- success: the request itself went through.
+- received: the payment was found and matched. Credit the customer only when success is true and received is true.
+- amount: amount that came in. null when nothing matched.
+- transaction_id: the matched transaction ID.
+- utr: UTR from the payment email, if it had one.
+- sender_name: name of the payer, or null.
+- date: payment time from the email (ISO format).
+- already_verified: the same payment was verified before. Never credit it twice.${withName?`
+- name_match: only when expected_name was sent. Value is full, partial or none.`:""}
+- message: short text explaining the result.
+
+HTTP status codes:
+- 200: verification ran. Read received for the result.
+- 400: broken JSON, or a missing or badly formatted utr / transaction_id / amount${withName?" / expected_name":""}.
+- 401: API key missing or wrong.
+- 402: subscription inactive.
+- 500: server problem, usually the Gmail connection.
+
+Rules:
+- Only payments from the last 24 hours are found.
+- A payment can be verified successfully only once. Later calls return already_verified.
+
+cURL example:
+curl -X POST ${BASE}/api/v1/payment/verify -H "Authorization: Bearer YOUR_API_KEY" -H "Content-Type: application/json" -d '{"utr":"428917305561","amount":250}'
+
+JavaScript example:
+const res = await fetch("${BASE}/api/v1/payment/verify", {
+  method: "POST",
+  headers: { "Authorization": "Bearer YOUR_API_KEY", "Content-Type": "application/json" },
+  body: JSON.stringify({ utr: "428917305561", amount: 250 })
+});
+const data = await res.json();
+if (data.success && data.received && !data.already_verified) {
+  // payment is real: credit the customer now
+}`;
+}
+function qrText(){
+  return `=== GET /api/v1/qr ===
+Returns a standard upi://pay QR code as an SVG image (add format=png for a PNG image). Optional. Skip it if you already have your own QR.
+Query parameters: upi_id (required unless the merchant saved a UPI ID), amount, name (payee name), note, format. All except upi_id are optional.
+Example: ${BASE}/api/v1/qr?upi_id=merchant@upi&amount=250&name=My%20Store&note=Order%204821
+Saved UPI ID: the merchant can save a UPI ID in the dashboard. Then skip upi_id and send the API key:
+GET ${BASE}/api/v1/qr?amount=250&format=png
+Authorization: Bearer YOUR_API_KEY`;
+}
+function ordersText(){
+  return `=== Automatic payments (orders) ===
+No UTR is needed. Your server creates an order for an amount. Eren Gateway answers with the exact amount the customer must pay (pay_amount, for example 28.37 for an order of 28) and a QR image. Eren Gateway finds the payment in the merchant's inbox by itself. Your server asks for the order status every 5 seconds until it is paid or expired.
+
+=== POST /api/v1/orders ===
+Request fields:
+- amount (number): the amount you want to credit, from 1 to 100000, like 28.
+- expires_in_minutes (number, optional): how long the order is valid. Default 5, from 1 to 30.
+- reference (string, optional): your own ID for this order, like a user ID. Up to 100 characters.
+
+Request example:
+{
+  "amount": 28,
+  "reference": "user_42",
+  "expires_in_minutes": 5
+}
+
+Response example (HTTP 201):
+{
+  "success": true,
+  "order_id": "ord_9f2c1a7b3d40",
+  "status": "pending",
+  "amount": 28,
+  "pay_amount": 28.37,
+  "currency": "INR",
+  "reference": "user_42",
+  "expires_at": "2026-10-30T09:35:00.000Z",
+  "expires_in_seconds": 300,
+  "message": "Waiting for payment.",
+  "upi_link": "upi://pay?pa=you@fam&am=28.37&cu=INR",
+  "qr_url": "${BASE}/api/v1/qr?upi_id=you@fam&amount=28.37&note=ord_9f2c1a7b3d40&format=png"
+}
+
+Important:
+- The customer must pay exactly pay_amount (not amount). pay_amount has a few extra paise so every open order has its own amount. The QR already contains it.
+- Show the customer pay_amount and the QR from qr_url (a PNG image, it works with Telegram sendPhoto), or give upi_link.
+- Credit the customer amount (28), never pay_amount.
+- Save the order_id.
+
+=== GET /api/v1/orders/{order_id} ===
+Ask every 5 seconds until status is paid or expired.
+
+Response, waiting (HTTP 200):
+{ "success": true, "order_id": "ord_9f2c1a7b3d40", "status": "pending", "amount": 28, "pay_amount": 28.37, "expires_in_seconds": 210, "message": "Waiting for payment." }
+
+Response, paid (HTTP 200):
+{
+  "success": true,
+  "order_id": "ord_9f2c1a7b3d40",
+  "status": "paid",
+  "amount": 28,
+  "pay_amount": 28.37,
+  "credit_amount": 28,
+  "paid_at": "2026-10-30T09:32:10.000Z",
+  "payment": { "amount": 28.37, "transaction_id": "FMPIB2048117735", "utr": "428917305561", "sender_name": "RAHUL S", "date": "2026-10-30T15:02:00+05:30" },
+  "message": "Payment received. Credit the customer."
+}
+
+Response, expired (HTTP 200):
+{ "success": true, "order_id": "ord_9f2c1a7b3d40", "status": "expired", "amount": 28, "pay_amount": 28.37, "message": "Order expired." }
+
+Response, expired but a payment came too late (HTTP 200). Do not credit it:
+{ "success": true, "order_id": "ord_9f2c1a7b3d40", "status": "expired", "late_payment": { "amount": 28.37, "utr": "428917305561", "sender_name": "RAHUL S" }, "message": "A payment arrived after the order expired. Do not credit it." }
+
+Status values:
+- pending: keep asking every 5 seconds.
+- paid: credit the customer credit_amount and stop asking.
+- expired: stop asking. Never credit an expired order.
+
+HTTP status codes:
+- 200: ok. Read status.
+- 400: bad amount, bad order id, or the merchant has no saved UPI ID.
+- 401: API key missing or wrong.
+- 402: subscription inactive.
+- 404: order not found.
+- 429: too many open orders for this amount. Try again in a few minutes.
+- 500: server problem, usually the Gmail connection.
+
+Rules:
+- Credit the customer only when status is "paid", and only once per order_id.
+- An order can be paid only once. One payment can only pay one order.
+
+JavaScript example:
+const create = await fetch("${BASE}/api/v1/orders", {
+  method: "POST",
+  headers: { "Authorization": "Bearer YOUR_API_KEY", "Content-Type": "application/json" },
+  body: JSON.stringify({ amount: 28, reference: "user_42" })
+});
+const order = await create.json();
+// show order.pay_amount and the QR image order.qr_url to the customer
+let status = "pending";
+while (status === "pending") {
+  await new Promise(r => setTimeout(r, 5000));
+  const check = await fetch("${BASE}/api/v1/orders/" + order.order_id, {
+    headers: { "Authorization": "Bearer YOUR_API_KEY" }
+  });
+  const data = await check.json();
+  status = data.status;
+  if (status === "paid") { /* credit data.credit_amount to the customer now */ }
+}`;
+}
+function buildDocs(mode){
+  const intro=mode==="name"
+    ?"Instructions for the AI: build only what the user asks for. Optional features (name check) must not be added unless the user asks for them."
+    :"Instructions for the AI: build only what the user asks for. Do not add features that are not described below.";
+  if(mode==="auto")return `${intro}\n\n${authText()}\n\n${ordersText()}`;
+  return `${intro}\n\n${authText()}\n\n${verifyText(mode==="name")}\n\n${qrText()}\n\nTypical flow for an integration:\n1. Show the customer a QR (or your UPI ID) and the amount.\n2. The customer pays and sends you the UTR or transaction ID.\n3. Your server calls POST /api/v1/payment/verify with that ID and the amount.\n4. Credit the customer only when success and received are true and already_verified is not set.`;
+}
+function wireCopy(id,mode,label){
+  $(id).addEventListener("click",async()=>{
+    const t=buildDocs(mode),b=$(id),ta=$("allDocs");
+    try{await navigator.clipboard.writeText(t);ta.classList.add("hidden");b.textContent="Copied";toast("Docs copied. Paste into ChatGPT or Claude");setTimeout(()=>b.textContent=label,2000);}
+    catch{ta.value=t;ta.classList.remove("hidden");ta.select();b.textContent="Copy from the box below";}
+  });
+}
+wireCopy("copyUtr","utr","Copy UTR verify docs");
+wireCopy("copyName","name","Copy Name + UTR verify docs");
+wireCopy("copyAuto","auto","Copy Automatic docs");
+
+}
+/* ---------- view switch: home / docs ---------- */
+const vh=$("view-home"),vd=$("view-docs"),navDocs=$("navDocs");
+function route(){
+  const d=location.hash==="#docs";
+  document.body.dataset.route=location.hash.slice(1);
+  $("get-started").hidden=d;
+  vh.hidden=d;vd.hidden=!d;
+  navDocs.textContent=d?"Home":"Docs";navDocs.setAttribute("href",d?"#":"#docs");
+  if(d)scrollTo(0,0);
+  else if(["#login","#signup","#forgot"].includes(location.hash)){setMode(location.hash.slice(1));scrollTo(0,0);}
+  else if(location.hash.length>1){const t=document.getElementById(location.hash.slice(1));if(t)requestAnimationFrame(()=>t.scrollIntoView());}
+}
+addEventListener("hashchange",route);route();
+addEventListener("pageshow",()=>$("topbar").classList.remove("on"));
+/* toast, skeleton, count-up, theme, docs chips */
+let tt;function toast(m){const t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("on"),2200);}
+function skel(b){b.innerHTML='<div class="sk"></div>'.repeat(3);}
+function cu(id,v){const e=$(id),t0=performance.now();v=Number(v)||0;
+  const f=t=>{const p=Math.min(1,(t-t0)/700);e.textContent=money(v*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(f);};requestAnimationFrame(f);}
+$("jump").addEventListener("click",e=>{const b=e.target.closest("[data-j]");if(b)$(b.dataset.j).scrollIntoView({behavior:"smooth"});});
+/* scroll reveal */
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("seen");io.unobserve(e.target);}}),{threshold:.08});
+document.querySelectorAll(".step,.head").forEach(x=>{x.classList.add("rv");io.observe(x);});
+</script>
+<script src="/accounts.js?v=1"></script>
+<script src="/dash.js?v=5"></script>
+<script src="/home.js?v=1"></script>
+<script src="/pages.js?v=4"></script>
+<script src="/icons.js?v=3"></script>
+</body>
+</html>
