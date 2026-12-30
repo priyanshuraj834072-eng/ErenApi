@@ -6,7 +6,7 @@
   const btn = (text, cls, fn) => { const b = el("button", "btn " + cls, text); b.type = "button"; b.onclick = async () => { b.disabled = true; try { await fn(b); } finally { b.disabled = false; } }; return b; };
   const token = async () => (await import("/firebase.js?v=2")).auth.currentUser.getIdToken();
   async function call(url, method = "GET", body) {
-    const r = await fetch(url, { signal: AbortSignal.timeout(15000), method, headers: { Authorization: "Bearer " + await token(), "Content-Type": "application/json" }, body: body && JSON.stringify(body) });
+    const r = await fetch(url, { method, headers: { Authorization: "Bearer " + await token(), "Content-Type": "application/json" }, body: body && JSON.stringify(body) });
     const d = await r.json().catch(() => ({}));
     if (!r.ok || !d.success) throw new Error(d.error || d.message || "Request failed");
     return d;
@@ -106,15 +106,14 @@
   async function load() {
     const mine = ++run;
     try {
-      say("Loading your Gmail accounts…");
       const d = await call("/api/gmail/accounts");
       await Promise.all(d.accounts.filter((a) => a.used || a.account === 1).map(async (a) => {
         a.apiKey = (await call("/api/merchant/key?account=" + a.account)).apiKey || null;
       }));
       if (mine !== run) return;
       list = d.accounts; max = d.max; adding = null;
-      drawGmail(); drawBoxes(); changed(); say("");
-    } catch (e) { say(e.name === "TimeoutError" ? "Server did not answer. Check FIREBASE_DATABASE_URL in Vercel." : e.message); }
+      drawGmail(); drawBoxes(); changed();
+    } catch (e) { say(e.message); }
   }
 
   function clear() {

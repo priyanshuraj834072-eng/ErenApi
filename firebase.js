@@ -1,4 +1,3 @@
-import config from "/config.js";
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
 
@@ -20,9 +19,15 @@ import {
   update
 } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-database.js";
 
+// ErenApi Firebase configuration
 const firebaseConfig = {
-  ...config,
-  databaseURL: config.databaseURL || `https://${config.projectId}-default-rtdb.firebaseio.com`
+  apiKey: "AIzaSyDHVz6WjtPHEAjp9aq9bN_bfioqtA8LOlY",
+  authDomain: "erenapi.firebaseapp.com",
+  databaseURL: "https://erenapi-default-rtdb.firebaseio.com",
+  projectId: "erenapi",
+  storageBucket: "erenapi.firebasestorage.app",
+  messagingSenderId: "272509902180",
+  appId: "1:272509902180:web:6750735f816700aa5bae71"
 };
 
 const app = initializeApp(firebaseConfig);
