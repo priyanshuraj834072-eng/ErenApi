@@ -111,16 +111,21 @@
 
   async function load() {
     const mine = ++run;
+    const boxes = ["gmList", "acctList"].map($);
+    if (!list.length) boxes.forEach((b) => b.replaceChildren(el("p", "note", "Loading…")));
     try {
       const d = await call("/api/gmail/accounts");
-      await Promise.all(d.accounts.filter((a) => a.used || a.account === 1).map(async (a) => {
+      // CWallet ki key bhi FamPay keys ke saath hi aati hai (alag se wait nahi)
+      await Promise.all([...d.accounts.filter((a) => a.used || a.account === 1), ...(d.cw ? [d.cw] : [])].map(async (a) => {
         a.apiKey = (await call("/api/merchant/key?account=" + a.account)).apiKey || null;
       }));
-      if (d.cw) d.cw.apiKey = (await call("/api/merchant/key?account=cw")).apiKey || null;
       if (mine !== run) return;
       cwa = d.cw || null; list = d.accounts; max = d.max; adding = null;
       drawGmail(); drawBoxes(); changed();
-    } catch (e) { say(e.message); }
+    } catch (e) {
+      say(e.message);
+      if (mine === run && !list.length) boxes.forEach((b) => b.replaceChildren(el("p", "note", "Could not load: " + e.message + ". Reload the page.")));
+    }
   }
 
   function clear() {
