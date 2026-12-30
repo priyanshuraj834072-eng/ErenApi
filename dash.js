@@ -36,7 +36,7 @@
     }));
   };
   document.addEventListener("eren:accounts", draw);
-  const last = tabs.some((b) => b.dataset.v === saved()) ? saved() : "home";
+  const last = tabs.some((b) => b.dataset.v === saved()) ? saved() : "apps";
   const first = new URLSearchParams(location.search).get("gmail") ? "gmail" : last;
   draw(); show(first);
   // Invoices ki list click par load hoti hai, login ke baad dobara chalao
