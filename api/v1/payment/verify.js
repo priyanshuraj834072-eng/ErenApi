@@ -55,7 +55,7 @@ async function verifyCwallet(req, res, db, uid) {
 
   // Ek TXID sirf ek baar verify hota hai. FamPay (INR) list se alag node.
   const result = await db.ref(`cwalletPayments/${ownerOf(uid)}/${match.txid.toLowerCase()}`).transaction((current) =>
-    current ? undefined : { verifiedAt: Date.now(), account: "cw", amount: match.amount, coin: match.coin, date: match.date });
+    current ? undefined : { verifiedAt: Date.now(), account: uid.split("~")[1], amount: match.amount, coin: match.coin, date: match.date });
   if (!result.committed) {
     return reply(res, 200, { success: true, received: false, already_verified: true, message: "Payment was already verified" });
   }
