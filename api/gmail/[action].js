@@ -1,7 +1,7 @@
 import { getAuth } from "firebase-admin/auth";
 import { getDatabase } from "firebase-admin/database";
 import { getFirebaseApp } from "../../lib/firebase.js";
-import { encrypt, decrypt, signState, verifyState } from "../../lib/crypto.js";
+import { encrypt, decrypt } from "../../lib/crypto.js";
 
 import { accountId, ownerOf, MAX_ACCOUNTS } from "../../lib/accounts.js";
 import { testLogin } from "../../lib/imap.js";
@@ -9,20 +9,9 @@ import { testLogin } from "../../lib/imap.js";
 // "cw" = CWallet ka alag box (uid~cw), FamPay ke 5 slot se alag
 const acctOf = (uid, n) => (n === "cw" ? `${uid}~cw` : accountId(uid, n));
 
-const SCOPE = "https://www.googleapis.com/auth/gmail.readonly";
-// The redirect link always uses the website the merchant is on (it must be added in Google Cloud)
-const redirectUriFor = (req) =>
-  process.env.GMAIL_REDIRECT_URI || `https://${req.headers.host}/api/gmail/callback`;
-
 function json(res, status, body) {
   res.setHeader("Cache-Control", "no-store");
   return res.status(status).json(body);
-}
-
-function redirect(res, to) {
-  res.setHeader("Cache-Control", "no-store");
-  res.writeHead(302, { Location: to });
-  return res.end();
 }
 
 async function postForm(url, data) {
@@ -91,70 +80,6 @@ export default async function handler(req, res) {
       return json(res, 200, { success: true, max: MAX_ACCOUNTS, accounts: all, cw: await box("cw") });
     }
 
-    // 1. The dashboard asks for the Google permission link
-    if (action === "start") {
-      if (req.method !== "POST") return json(res, 405, { success: false, error: "Method not allowed" });
-      const owner = await merchantUid(req, app);
-      if (!owner) return json(res, 401, { success: false, error: "Login required" });
-      const uid = acctOf(owner, req.query.account);
-      if (!uid) return json(res, 400, { success: false, error: "Invalid account" });
-      if (!process.env.GOOGLE_CLIENT_ID || !process.env.GOOGLE_CLIENT_SECRET) {
-        return json(res, 500, { success: false, error: "Gmail is not configured on the server" });
-      }
-
-      const state = signState({ uid, exp: Date.now() + 10 * 60 * 1000 });
-      const url =
-        "https://accounts.google.com/o/oauth2/v2/auth?" +
-        new URLSearchParams({
-          client_id: process.env.GOOGLE_CLIENT_ID,
-          redirect_uri: redirectUriFor(req),
-          response_type: "code",
-          scope: SCOPE,
-          access_type: "offline",
-          prompt: "consent",
-          state
-        });
-      return json(res, 200, { success: true, url });
-    }
-
-    // 2. Google sends the merchant back here after they allow access
-    if (action === "callback") {
-      if (req.method !== "GET") return json(res, 405, { success: false, error: "Method not allowed" });
-      if (req.query.error) return redirect(res, "/?gmail=denied#get-started");
-
-      const st = verifyState(req.query.state);
-      const code = req.query.code;
-      if (!st || typeof code !== "string") return redirect(res, "/?gmail=error#get-started");
-
-      const tokens = await postForm("https://oauth2.googleapis.com/token", {
-        code,
-        client_id: process.env.GOOGLE_CLIENT_ID,
-        client_secret: process.env.GOOGLE_CLIENT_SECRET,
-        redirect_uri: redirectUriFor(req),
-        grant_type: "authorization_code"
-      });
-
-      if (!tokens.refresh_token) return redirect(res, "/?gmail=error#get-started");
-      if (!String(tokens.scope || "").includes("gmail.readonly")) {
-        return redirect(res, "/?gmail=noscope#get-started");
-      }
-
-      const pr = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/profile", {
-        headers: { Authorization: `Bearer ${tokens.access_token}` }
-      });
-      const profile = await pr.json().catch(() => ({}));
-      if (!pr.ok || !profile.emailAddress) return redirect(res, "/?gmail=error#get-started");
-
-      if (await alreadyUsed(db, st.uid, profile.emailAddress)) return redirect(res, "/?gmail=duplicate#get-started");
-
-      await db.ref(`merchantSettings/${st.uid}/gmail`).set({
-        email: profile.emailAddress,
-        refreshToken: encrypt(tokens.refresh_token),
-        connectedAt: Date.now()
-      });
-      return redirect(res, "/?gmail=connected#get-started");
-    }
-
     if (action === "password") {
       if (req.method !== "POST") return json(res, 405, { success: false, error: "Method not allowed" });
       const owner = await merchantUid(req, app);
@@ -217,7 +142,6 @@ export default async function handler(req, res) {
     return json(res, 404, { success: false, error: "Not found" });
   } catch (error) {
     console.error("Gmail action failed:", action, error.message);
-    if (action === "callback") return redirect(res, "/?gmail=error#get-started");
     return json(res, 500, { success: false, error: "Gmail request failed" });
   }
 }
