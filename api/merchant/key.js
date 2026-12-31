@@ -7,10 +7,8 @@ import {
   createCipheriv,
   createDecipheriv
 } from "node:crypto";
-import { accountId } from "../../lib/accounts.js";
+import { acctOf } from "../../lib/apiKey.js";
 
-// "cw" = CWallet ka alag box (uid~cw), FamPay ke 5 slot se alag
-const acctOf = (uid, n) => (n === "cw" ? `${uid}~cw` : accountId(uid, n));
 
 function getFirebaseApp() {
   if (getApps().length > 0) return getApps()[0];
