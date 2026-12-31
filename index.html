@@ -338,7 +338,6 @@
 <tr><td>200</td><td>Verification ran. Read received for the result.</td></tr>
 <tr><td>400</td><td>Broken JSON, or a missing or badly formatted utr / transaction_id.</td></tr>
 <tr><td>401</td><td>API key missing or wrong.</td></tr>
-<tr><td>402</td><td>Subscription inactive.</td></tr>
 <tr><td>500</td><td>Server problem, usually the Gmail connection.</td></tr>
 </table></div>
 </div>
@@ -398,7 +397,6 @@
 <tr><th>HTTP</th><th>When</th></tr>
 <tr><td>400</td><td>Bad amount, bad order id, or no saved UPI ID.</td></tr>
 <tr><td>401</td><td>API key missing or wrong.</td></tr>
-<tr><td>402</td><td>Subscription inactive.</td></tr>
 <tr><td>404</td><td>Order not found.</td></tr>
 <tr><td>429</td><td>Too many open orders for this amount. Try again in a few minutes.</td></tr>
 <tr><td>500</td><td>Server problem, usually the Gmail connection.</td></tr>
@@ -746,7 +744,6 @@ HTTP status codes:
 - 200: verification ran. Read received for the result.
 - 400: broken JSON, or a missing or badly formatted utr / transaction_id / amount${withName?" / expected_name":""}.
 - 401: API key missing or wrong.
-- 402: subscription inactive.
 - 500: server problem, usually the Gmail connection.
 
 Rules:
@@ -849,7 +846,6 @@ HTTP status codes:
 - 200: ok. Read status.
 - 400: bad amount, bad order id, or the merchant has no saved UPI ID.
 - 401: API key missing or wrong.
-- 402: subscription inactive.
 - 404: order not found.
 - 429: too many open orders for this amount. Try again in a few minutes.
 - 500: server problem, usually the Gmail connection.
