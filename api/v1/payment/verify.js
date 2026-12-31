@@ -16,7 +16,7 @@ function reply(res, status, body) {
 }
 
 async function subscriptionActive(db, uid) {
-  if (process.env.SKIP_SUBSCRIPTION_CHECK === "true") return true; // testing only
+  if (process.env.PAID_MODE !== "true") return true; // abhi free hai. Paid karna ho to PAID_MODE=true set karo
   const sub = (await db.ref(`merchants/${uid}/subscription`).get()).val();
   return Boolean(sub && Number(sub.expiresAt) > Date.now());
 }
