@@ -16,16 +16,27 @@
     if (!r.ok || !d.success) throw new Error(d.error || d.message || "Request failed");
     return d;
   }
-  // Gmail logo: page ke Google button wale icon ki copy
-  const gmailIcon = () => $("gmailConnect").querySelector("svg").cloneNode(true);
+  // Gmail logo
+  const gmailIcon = () => { const t = document.createElement("template"); t.innerHTML = '<svg class="gm-i" viewBox="0 0 52 42" aria-hidden="true"><path fill="#4285F4" d="M3.5 42H12V21.5L0 12.5v26C0 40.4 1.6 42 3.5 42z"/><path fill="#34A853" d="M40 42h8.5c1.9 0 3.5-1.6 3.5-3.5v-26l-12 9V42z"/><path fill="#FBBC04" d="M40 3.5v18l12-9V7c0-4.4-5-6.9-8.5-4.3L40 3.5z"/><path fill="#EA4335" d="M12 21.5v-18L26 14 40 3.5v18L26 32 12 21.5z"/><path fill="#C5221F" d="M0 7v5.5l12 9v-18L8.5 2.7C5 0.1 0 2.6 0 7z"/></svg>'; return t.content.firstChild; };
   const freeSlot = () => shownList().find((a) => !a.email)?.account || null;
   const say = (text) => ($("gmailStatus").textContent = text || "");
   const name = (n) => find(n)?.email || (n === "cw" ? "CWallet" : "Account " + (n || 1));
 
+  const tab = (guide) => {
+    $("gmFill").hidden = guide; $("gmGuide").hidden = !guide;
+    $("gmTabFill").classList.toggle("on", !guide); $("gmTabGuide").classList.toggle("on", guide);
+  };
+  const note = (text) => ($("apStatus").textContent = text || "");
+
+  // Connect Gmail ka popup
   function openConnect(slot) {
-    adding = slot; say("");
+    adding = slot; say(""); note(""); tab(false);
     window.erenShow("gmail");
-    drawGmail();
+    const a = find(target());
+    $("apEmail").value = $("apPass").value = "";
+    $("apUpi").value = a?.upi?.id || "";
+    $("apName").value = a?.upi?.name || "";
+    $("gmDlg").showModal();
   }
 
   async function disconnect(a) {
@@ -135,27 +146,24 @@
   }
 
   $("gmMore").onclick = $("acctMore").onclick = () => openConnect(freeSlot());
-  $("gmailConnect").onclick = async () => {
-    say("Opening Google…");
-    try { location.href = (await call("/api/gmail/start?account=" + target(), "POST")).url; }
-    catch (e) { say(e.message); }
-  };
+  $("gmOpen").onclick = () => openConnect(freeSlot());
+  $("gmClose").onclick = () => $("gmDlg").close();
+  $("gmDlg").addEventListener("close", () => { $("apPass").value = ""; adding = null; drawGmail(); });
+  $("gmTabFill").onclick = () => tab(false);
+  $("gmTabGuide").onclick = () => tab(true);
   $("apSave").onclick = async () => {
-    const b = $("apSave");
-    b.disabled = true; say("Checking with Gmail…");
+    const b = $("apSave"), slot = target(), cw = isCw();
+    const upi = $("apUpi").value.trim(), payee = $("apName").value.trim();
+    if (!cw && !/^[a-zA-Z0-9.\-_]{2,100}@[a-zA-Z]{2,64}$/.test(upi)) return note("Enter a valid UPI ID (example: name@fam)");
+    b.disabled = true; note("Checking with Gmail…");
     try {
-      await call("/api/gmail/password?account=" + target(), "POST", { email: $("apEmail").value, password: $("apPass").value });
-      $("apEmail").value = $("apPass").value = "";
+      await call("/api/gmail/password?account=" + slot, "POST", { email: $("apEmail").value, password: $("apPass").value });
+      if (!cw) await call("/api/merchant/upi?account=" + slot, "PUT", { upi_id: upi, name: payee });
+      $("gmDlg").close();
       await load(); say("Gmail connected.");
-    } catch (e) { say(e.message); }
+    } catch (e) { note(e.message); }
     b.disabled = false;
   };
-
-  const gm = new URLSearchParams(location.search).get("gmail");
-  if (gm) {
-    say({ connected: "Gmail connected.", denied: "You cancelled the Gmail permission.", noscope: "Please allow the Gmail read permission to connect.", duplicate: "This Gmail is already connected.", error: "Could not connect Gmail. Please try again." }[gm]);
-    history.replaceState(null, "", location.pathname + location.hash);
-  }
 
   // gateway badalne par Gmail aur API key page dobara banao
   document.addEventListener("eren:mode", () => { if (!list.length) return; adding = null; say(""); drawGmail(); drawBoxes(); });

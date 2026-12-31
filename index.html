@@ -110,7 +110,7 @@
 
 <div id="dashboard" class="hidden">
 <div id="gateways">
-<div class="gw-wrap">
+<div class="gw-wrap"><button type="button" class="btn btn-sm" id="gwOut">Sign out</button>
 <a href="/" class="logo">Eren<span>Api</span></a>
 <h2>Choose your gateway</h2>
 <p class="gx-sub">Pick where your customers' UPI payments arrive.</p>
@@ -147,7 +147,6 @@
 <ul><li>Slice UPI ID</li><li>Payments matched to orders</li><li>UPI QR for checkout</li><li>Same API key and dashboard</li></ul>
 <button type="button" class="btn" disabled>Coming soon</button></article>
 </div>
-<button type="button" class="btn" id="gwOut">Sign out</button>
 </div>
 </div>
 <aside class="side" id="side">
@@ -194,22 +193,7 @@
 <p id="gmailStatus" class="status" role="status" aria-live="polite"></p>
 </div>
 <div id="gmailEmpty" class="hidden">
-<div class="card"><div class="card-title">Option 1 · App Password</div>
-<ol class="note">
-<li>Turn on 2-Step Verification in your Google account.</li>
-<li><a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener">Create an App Password</a>.</li>
-<li>Paste the 16 letter code below. It is stored encrypted.</li>
-</ol>
-<p class="note">An App Password gives access to your whole mailbox, so use a separate Gmail that only receives payment emails.</p>
-<label class="field"><span>Gmail address</span><input class="in" id="apEmail" type="email" placeholder="you@gmail.com"></label>
-<label class="field"><span>App Password</span><input class="in" id="apPass" type="password" autocomplete="off" placeholder="16 letters"></label>
-<button class="btn btn-primary wide" id="apSave" type="button">Connect with App Password</button></div>
-<div class="card"><div class="card-title">Option 2 · Sign in with Google</div>
-<p class="note">One click, read-only access.</p>
-<ul class="ticks"><li>Sign in on Google’s page and allow read-only access.</li><li>No password is shared with us.</li><li>We can never send, delete or change your emails.</li></ul>
-<p class="note">While the app is in testing mode, connect again every 7 days.</p>
-<button class="btn wide" id="gmailConnect" type="button"><svg class="gm-i" viewBox="0 0 52 42" aria-hidden="true"><path fill="#4285F4" d="M3.5 42H12V21.5L0 12.5v26C0 40.4 1.6 42 3.5 42z"/><path fill="#34A853" d="M40 42h8.5c1.9 0 3.5-1.6 3.5-3.5v-26l-12 9V42z"/><path fill="#FBBC04" d="M40 3.5v18l12-9V7c0-4.4-5-6.9-8.5-4.3L40 3.5z"/><path fill="#EA4335" d="M12 21.5v-18L26 14 40 3.5v18L26 32 12 21.5z"/><path fill="#C5221F" d="M0 7v5.5l12 9v-18L8.5 2.7C5 0.1 0 2.6 0 7z"/></svg><span>Connect Gmail</span></button></div>
-</div>
+<button class="btn btn-primary wide" id="gmOpen" type="button">Connect Gmail</button></div>
 </div>
 
 <div class="view" data-view="test" hidden>
@@ -932,7 +916,39 @@ $("jump").addEventListener("click",e=>{const b=e.target.closest("[data-j]");if(b
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("seen");io.unobserve(e.target);}}),{threshold:.08});
 document.querySelectorAll(".step,.head").forEach(x=>{x.classList.add("rv");io.observe(x);});
 </script>
-<script src="/accounts.js?v=2"></script>
+<dialog id="gmDlg" aria-label="Connect Gmail">
+<div class="gm-top"><b>Connect Gmail</b><button type="button" id="gmClose" aria-label="Close">✕</button></div>
+<div class="gm-tabs"><button type="button" id="gmTabFill" class="on">Fill</button><button type="button" id="gmTabGuide">Guide</button></div>
+<div id="gmFill">
+<label class="field"><span>Gmail address</span><input class="in" id="apEmail" type="email" placeholder="you@gmail.com"></label>
+<label class="field"><span>App Password</span><input class="in" id="apPass" type="password" autocomplete="off" placeholder="16 letters"></label>
+<div class="only-fam"><label class="field"><span>UPI ID</span><input class="in" id="apUpi" autocomplete="off" placeholder="yourname@fam"></label>
+<label class="field"><span>Payee name (optional)</span><input class="in" id="apName" maxlength="50" placeholder="My Store"></label></div>
+<p class="note">An App Password gives access to your whole mailbox, so use a separate Gmail that only receives payment emails. It is stored encrypted.</p>
+<button class="btn btn-primary wide" id="apSave" type="button">Connect</button>
+<p class="status" id="apStatus" role="status"></p>
+</div>
+<div id="gmGuide" hidden>
+<img src="/guide/step1.jpg" alt="Step 1: turn on 2-Step Verification in Google Account Security">
+<img src="/guide/step2.jpg" alt="Step 2: open myaccount.google.com/apppasswords">
+<img src="/guide/step3.jpg" alt="Step 3: type the app name ErenApi and press Create">
+<img src="/guide/step4.jpg" alt="Step 4: copy the 16 letter code">
+<img src="/guide/step5.jpg" alt="Step 5: paste the code in ErenApi and press Connect">
+<p class="note"><a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener">Open App Passwords page</a></p>
+</div>
+</dialog>
+<style>
+#gmDlg{--ink:#1f1a14;--muted:#6b6257;--line:#e6dccb;--brand:#ff9d0a;--brand-d:#a35f00;width:min(420px,calc(100% - 24px));max-height:90vh;margin:auto;padding:20px;border:0;border-radius:20px;background:#fff;color:var(--ink);color-scheme:light;overflow:auto}
+#gmDlg::backdrop{background:rgba(0,0,0,.55)}
+#gmDlg .in{background:#fff;color:var(--ink)}
+#gmDlg img{display:block;width:100%;height:auto;margin-bottom:12px;border-radius:12px}
+.gm-top{display:flex;justify-content:space-between;align-items:center;font-size:20px}
+.gm-top button{border:0;background:none;color:inherit;font-size:20px;padding:8px}
+.gm-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 16px}
+.gm-tabs button{padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font-weight:700}
+.gm-tabs button.on{background:var(--brand);border-color:var(--brand)}
+</style>
+<script src="/accounts.js?v=4"></script>
 <script src="/dash.js?v=7"></script>
 <script src="/home.js?v=1"></script>
 <script src="/pages.js?v=5"></script>
@@ -943,7 +959,8 @@ document.querySelectorAll(".step,.head").forEach(x=>{x.classList.add("rv");io.ob
 #gateways .btn:not(.btn-primary){background:#fff;color:var(--ink)}
 .gw-done #gateways{display:none}
 html:not(.cw) .only-cw,html.cw .only-fam,html.cw .upi-part{display:none}
-.gw-wrap{max-width:1040px;margin:auto;padding:24px 16px}
+.gw-wrap{position:relative;max-width:1040px;margin:auto;padding:24px 16px}
+#gwOut{position:absolute;top:18px;right:16px;border:1px solid var(--line)}
 .gx-sub{opacity:.65;margin:4px 0 18px}
 .gx-grid{display:grid;grid-template-columns:1fr;gap:18px;margin-bottom:20px}
 @media(min-width:700px){.gx-grid{grid-template-columns:1fr 1fr}}
