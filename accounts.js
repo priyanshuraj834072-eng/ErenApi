@@ -1,12 +1,13 @@
 // Har Gmail ka ek box: Gmail, API key aur receiving UPI ID. Max 5.
 (() => {
   const $ = (id) => document.getElementById(id);
-  let list = [], max = 5, adding = null, run = 0, cwa = null;
-  // CWallet mode me sirf CWallet ka box dikhta hai
+  let list = [], max = 5, adding = null, run = 0, cwl = [];
+  // CWallet mode me sirf CWallet ke box dikhte hain ("cw", "cw2" ... "cw5")
+  const isCwSlot = (n) => String(n).startsWith("cw");
   const isCw = () => document.documentElement.classList.contains("cw");
-  const shownList = () => (isCw() ? (cwa ? [cwa] : []) : list);
-  const find = (n) => (n === "cw" ? cwa : list.find((a) => a.account === Number(n || 1)));
-  const target = () => (isCw() ? "cw" : adding || freeSlot() || 1);
+  const shownList = () => (isCw() ? cwl : list);
+  const find = (n) => (isCwSlot(n) ? cwl.find((a) => a.account === n) : list.find((a) => a.account === Number(n || 1)));
+  const target = () => adding || freeSlot() || (isCw() ? "cw" : 1);
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
   const btn = (text, cls, fn) => { const b = el("button", "btn " + cls, text); b.type = "button"; b.onclick = async () => { b.disabled = true; try { await fn(b); } finally { b.disabled = false; } }; return b; };
   const token = async () => (await import("/firebase.js?v=2")).auth.currentUser.getIdToken();
@@ -20,7 +21,7 @@
   const gmailIcon = () => { const t = document.createElement("template"); t.innerHTML = '<svg class="gm-i" viewBox="0 0 52 42" aria-hidden="true"><path fill="#4285F4" d="M3.5 42H12V21.5L0 12.5v26C0 40.4 1.6 42 3.5 42z"/><path fill="#34A853" d="M40 42h8.5c1.9 0 3.5-1.6 3.5-3.5v-26l-12 9V42z"/><path fill="#FBBC04" d="M40 3.5v18l12-9V7c0-4.4-5-6.9-8.5-4.3L40 3.5z"/><path fill="#EA4335" d="M12 21.5v-18L26 14 40 3.5v18L26 32 12 21.5z"/><path fill="#C5221F" d="M0 7v5.5l12 9v-18L8.5 2.7C5 0.1 0 2.6 0 7z"/></svg>'; return t.content.firstChild; };
   const freeSlot = () => shownList().find((a) => !a.email)?.account || null;
   const say = (text) => ($("gmailStatus").textContent = text || "");
-  const name = (n) => find(n)?.email || (n === "cw" ? "CWallet" : "Account " + (n || 1));
+  const name = (n) => find(n)?.email || (isCwSlot(n) ? "CWallet " + (String(n).slice(2) || 1) : "Account " + (n || 1));
 
   const tab = (guide) => {
     $("gmFill").hidden = guide; $("gmGuide").hidden = !guide;
@@ -41,7 +42,8 @@
 
   async function disconnect(a) {
     const extra = a.account !== 1;
-    const ok = await window.confirmBox({ title: "Disconnect " + a.email + "?", text: a.account === "cw" ? "Your CWallet API key is removed too. FamPay is not affected." : extra ? "Its API key and UPI ID are removed too." : "Verification will not work until you connect again.", ok: "Disconnect" });
+    const cw = isCwSlot(a.account);
+    const ok = await window.confirmBox({ title: "Disconnect " + a.email + "?", text: cw ? "This CWallet API key is removed too. FamPay is not affected." : extra ? "Its API key and UPI ID are removed too." : "Verification will not work until you connect again.", ok: "Disconnect" });
     if (!ok) return;
     try { await call("/api/gmail/disconnect?account=" + a.account, "POST"); await load(); say("Gmail disconnected."); }
     catch (e) { say(e.message); }
@@ -106,14 +108,14 @@
       card.append(head, keyPart(a), upiPart(a));
       return card;
     }));
-    $("acctMore").classList.toggle("hidden", isCw() || !freeSlot() || !list.some((a) => a.email));
+    $("acctMore").classList.toggle("hidden", !freeSlot() || !shownList().some((a) => a.email));
   }
 
   // Dropdown (Test payment, Invoices) aur overview ko update karo
   function changed() {
     document.querySelectorAll(".acct-pick").forEach((s) => {
       const old = s.value;
-      const options = s.id === "cwAcct" ? (cwa ? [cwa] : []) : list.filter((a) => a.used || a.account === 1);
+      const options = s.id === "cwAcct" ? cwl.filter((a) => a.used || a.account === "cw") : list.filter((a) => a.used || a.account === 1);
       s.replaceChildren(...options.map((a) => new Option(name(a.account), a.account)));
       if ([...s.options].some((o) => o.value === old)) s.value = old;
     });
@@ -127,11 +129,11 @@
     try {
       const d = await call("/api/gmail/accounts");
       // CWallet ki key bhi FamPay keys ke saath hi aati hai (alag se wait nahi)
-      await Promise.all([...d.accounts.filter((a) => a.used || a.account === 1), ...(d.cw ? [d.cw] : [])].map(async (a) => {
+      await Promise.all([...d.accounts.filter((a) => a.used || a.account === 1), ...(d.cws || []).filter((a) => a.used || a.account === "cw")].map(async (a) => {
         a.apiKey = (await call("/api/merchant/key?account=" + a.account)).apiKey || null;
       }));
       if (mine !== run) return;
-      cwa = d.cw || null; list = d.accounts; max = d.max; adding = null;
+      cwl = d.cws || []; list = d.accounts; max = d.max; adding = null;
       drawGmail(); drawBoxes(); changed();
     } catch (e) {
       say(e.message);
@@ -140,7 +142,7 @@
   }
 
   function clear() {
-    run++; list = []; cwa = null; adding = null; say("");
+    run++; list = []; cwl = []; adding = null; say("");
     ["acctList", "gmList"].forEach((id) => $(id).replaceChildren());
     changed();
   }
