@@ -3,11 +3,10 @@ import { getDatabase } from "firebase-admin/database";
 import { getFirebaseApp } from "../../lib/firebase.js";
 import { encrypt, decrypt } from "../../lib/crypto.js";
 
-import { accountId, ownerOf, MAX_ACCOUNTS } from "../../lib/accounts.js";
+import { ownerOf, MAX_ACCOUNTS } from "../../lib/accounts.js";
+import { acctOf, isCwAcct } from "../../lib/apiKey.js";
 import { testLogin } from "../../lib/imap.js";
 
-// "cw" = CWallet ka alag box (uid~cw), FamPay ke 5 slot se alag
-const acctOf = (uid, n) => (n === "cw" ? `${uid}~cw` : accountId(uid, n));
 
 function json(res, status, body) {
   res.setHeader("Cache-Control", "no-store");
@@ -35,12 +34,15 @@ async function merchantUid(req, app) {
   }
 }
 
+const cwSlot = (n) => (n === 1 ? "cw" : `cw${n}`);
+
 // Ek hi Gmail do account me na jude
 async function alreadyUsed(db, acct, email) {
-  if (acct.endsWith("~cw")) return false; // CWallet me wahi Gmail alag se jud sakta hai
+  // FamPay aur CWallet alag group hain: dono me wahi Gmail jud sakta hai
+  const cw = isCwAcct(acct);
   const owner = ownerOf(acct);
   for (let n = 1; n <= MAX_ACCOUNTS; n++) {
-    const other = acctOf(owner, n);
+    const other = acctOf(owner, cw ? cwSlot(n) : n);
     if (other === acct) continue;
     const g = (await db.ref(`merchantSettings/${other}/gmail`).get()).val();
     if (g?.email?.toLowerCase() === email.toLowerCase()) return true;
@@ -77,7 +79,8 @@ export default async function handler(req, res) {
         };
       };
       const all = await Promise.all(Array.from({ length: MAX_ACCOUNTS }, (_, i) => box(i + 1)));
-      return json(res, 200, { success: true, max: MAX_ACCOUNTS, accounts: all, cw: await box("cw") });
+      const cws = await Promise.all(Array.from({ length: MAX_ACCOUNTS }, (_, i) => box(cwSlot(i + 1))));
+      return json(res, 200, { success: true, max: MAX_ACCOUNTS, accounts: all, cws });
     }
 
     if (action === "password") {
