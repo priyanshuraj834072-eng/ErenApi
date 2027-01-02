@@ -20,6 +20,7 @@
     }
   ],
   "rewrites": [
+    { "source": "/api/v1/airtel/verify", "destination": "/api/v1/payment/verify?gw=ap" },
     {
       "source": "/api/v1/cwallet/verify",
       "destination": "/api/v1/payment/verify?gw=cw"

@@ -107,3 +107,14 @@
     catch { $("cwCopy").textContent = "Copy failed"; }
   };
 })();
+// Airtel test form
+document.getElementById("apVerify").onclick = async () => {
+  const $ = (id) => document.getElementById(id), out = $("apResult"), key = window.erenAccounts.key($("apSel").value);
+  if (!key) return (out.textContent = "Connect Gmail and create an API key first.");
+  out.textContent = "Checking your inbox…";
+  try {
+    const r = await fetch("/api/v1/airtel/verify", { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" }, body: JSON.stringify({ utr: $("apUtr").value.trim(), amount: Number($("apAmt").value) }) });
+    const d = await r.json();
+    out.textContent = (d.received ? "✅ " : "❌ ") + d.message;
+  } catch (e) { out.textContent = e.message; }
+};
