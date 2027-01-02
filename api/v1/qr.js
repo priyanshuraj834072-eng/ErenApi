@@ -37,7 +37,7 @@ export default async function handler(req, res) {
       usedSaved = true;
     }
 
-    if (!UPI_ID.test(upi)) {
+    if (!UPI_ID.test(upi) && !/^\d{9,18}@AIRP0[A-Z0-9]{6}\.ifsc\.npci$/.test(upi)) {
       return bad(res, "upi_id is missing or invalid");
     }
 
