@@ -1,12 +1,13 @@
 import { getDatabase } from "firebase-admin/database";
 import { getFirebaseApp } from "../../../lib/firebase.js";
 import { authenticateApiKey } from "../../../lib/apiKey.js";
-import { parseFamPayEmail, parseCwalletEmail } from "../../../lib/emailParser.js";
+import { parseFamPayEmail, parseCwalletEmail, parseAirtelEmail } from "../../../lib/emailParser.js";
 import { searchPaymentEmails, searchMails, GmailNotConnectedError } from "../../../lib/gmail.js";
 import { compareNames } from "../../../lib/nameMatch.js";
 
 import { ownerOf, slotOf } from "../../../lib/accounts.js";
 
+const AP_SENDERS = (process.env.AIRTEL_SENDERS || "airtel.bank.in").split(",").map((x) => x.trim().toLowerCase()).filter(Boolean);
 const DAY_MS = 24 * 60 * 60 * 1000;
 const CW_SENDERS = (process.env.CWALLET_SENDERS || "cwallet.com").split(",").map((x) => x.trim().toLowerCase()).filter(Boolean);
 
@@ -65,6 +66,30 @@ async function verifyCwallet(req, res, db, uid) {
   });
 }
 
+// Airtel: /api/v1/airtel/verify
+async function verifyAirtel(req, res, db, uid) {
+  let body = req.body;
+  if (typeof body === "string") {
+    try { body = JSON.parse(body); } catch { body = null; }
+  }
+  const utr = String(body?.utr ?? "").trim();
+  const amount = Number(body?.amount);
+  if (!/^\d{8,30}$/.test(utr)) return reply(res, 400, { success: false, message: "Send a valid utr" });
+  if (!Number.isFinite(amount) || amount <= 0) return reply(res, 400, { success: false, message: "Send the amount" });
+  const bank = (await db.ref(`merchantSettings/${uid}/bank`).get()).val();
+  if (!bank) return reply(res, 400, { success: false, message: "Connect your Airtel account first" });
+
+  const match = (await searchMails(uid, utr, AP_SENDERS)).map(parseAirtelEmail).find((p) =>
+    p && p.utr === utr && bank.number.endsWith(p.last4) && Math.abs(p.amount - amount) < 0.001 &&
+    !(p.date && Date.now() - Date.parse(p.date) > DAY_MS));
+  if (!match) return reply(res, 200, { success: true, received: false, message: "No matching payment found in the last 24 hours" });
+
+  const result = await db.ref(`airtelPayments/${ownerOf(uid)}/${utr}`).transaction((cur) =>
+    cur ? undefined : { verifiedAt: Date.now(), account: uid.split("~")[1], amount: match.amount, date: match.date });
+  if (!result.committed) return reply(res, 200, { success: true, received: false, already_verified: true, message: "Payment was already verified" });
+  return reply(res, 200, { success: true, received: true, amount: match.amount, currency: "INR", utr, date: match.date, message: "Payment received successfully" });
+}
+
 export default async function handler(req, res) {
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
@@ -75,7 +100,8 @@ export default async function handler(req, res) {
     const db = getDatabase(getFirebaseApp());
 
     const cw = req.query?.gw === "cw";
-    const uid = await authenticateApiKey(req, db, cw ? "cw" : "fam");
+    const ap = req.query?.gw === "ap";
+    const uid = await authenticateApiKey(req, db, cw ? "cw" : ap ? "ap" : "fam");
     if (!uid) return reply(res, 401, { success: false, message: cw ? "Invalid API key. Use the key from the CWallet section." : "Invalid API key" });
 
     if (!(await subscriptionActive(db, ownerOf(uid)))) {
@@ -83,6 +109,7 @@ export default async function handler(req, res) {
     }
 
     if (cw) return await verifyCwallet(req, res, db, uid);
+    if (ap) return await verifyAirtel(req, res, db, uid);
 
     let body = req.body;
     if (typeof body === "string") {
