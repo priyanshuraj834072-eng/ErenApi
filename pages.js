@@ -118,3 +118,8 @@ document.getElementById("apVerify").onclick = async () => {
     out.textContent = (d.received ? "✅ " : "❌ ") + d.message;
   } catch (e) { out.textContent = e.message; }
 };
+document.getElementById("apCopy").onclick = async (e) => {
+  const text = [...document.querySelectorAll("#apDocs .card")].map((c) => c.innerText).join("\n\n");
+  try { await navigator.clipboard.writeText(text); e.target.textContent = "Copied"; }
+  catch { e.target.textContent = "Copy failed"; }
+};

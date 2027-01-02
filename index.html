@@ -236,12 +236,76 @@
 <label class="field"><span>Amount</span><input class="in" id="apAmt" inputmode="decimal"></label>
 <button class="btn btn-primary wide" id="apVerify" type="button">Verify payment</button>
 <p class="status" id="apResult" role="status"></p></div></div>
-<div class="view" data-view="apdocs" hidden><div class="card"><div class="card-title">Verify an Airtel payment</div>
-<p class="note">POST https://famgateway.erenhq.in/api/v1/airtel/verify</p>
-<p class="note">Headers: Authorization: Bearer YOUR_AIRTEL_API_KEY and Content-Type: application/json</p>
-<pre>{ "utr": "700000000000", "amount": 5 }</pre>
-<div class="card-title">QR</div>
-<p class="note">GET /api/v1/qr?upi_id=ACCOUNT_NUMBER@IFSC.ifsc.npci&amp;name=ACCOUNT_HOLDER_NAME&amp;amount=5&amp;format=png</p></div></div>
+<div class="view" data-view="apdocs" hidden><div id="apDocs">
+<button class="btn btn-primary wide" id="apCopy" type="button">Copy Airtel docs</button>
+<div class="card"><div class="card-title">How it works</div>
+<p class="note">Connect your Gmail once with your account holder name, account number and IFSC. Your server only needs the Airtel API key. Never put the account number, IFSC or name in your code or .env.</p>
+<p class="note">1. Get the QR. 2. Customer pays and sends the UTR. 3. Verify the UTR and amount. 4. Credit only when received is true.</p>
+</div>
+<div class="card"><div class="card-title">Authentication</div>
+<p class="note">Base URL: https://famgateway.erenhq.in. Send this header on every request. Use the key from the Airtel section; FamPay and CWallet keys do not work for Airtel. Keep the key on your server.</p>
+<pre>Authorization: Bearer YOUR_AIRTEL_API_KEY</pre>
+</div>
+<div class="card"><div class="card-title">1. Payment QR</div>
+<p class="note">GET /api/v1/qr?format=png&amount=5&note=order42</p>
+<p class="note">The saved account, IFSC and name are used automatically. The response is the image itself, not JSON.</p>
+<div class="tw"><table><tr><th>Query</th><th>Meaning</th></tr><tr><td>format</td><td>png for an image file, otherwise SVG</td></tr><tr><td>amount</td><td>Optional. Amount filled in the QR</td></tr><tr><td>note</td><td>Optional, up to 50 characters</td></tr></table></div>
+<pre>curl "https://famgateway.erenhq.in/api/v1/qr?format=png&amp;amount=5" \
+  -H "Authorization: Bearer YOUR_AIRTEL_API_KEY" \
+  -o qr.png</pre>
+<p class="note">Some UPI apps may refuse account and IFSC QR codes. Test with the apps your customers use.</p>
+</div>
+<div class="card"><div class="card-title">2. Verify a payment</div>
+<p class="note">POST /api/v1/airtel/verify with Content-Type: application/json</p>
+<pre>{ "utr": "700222357454", "amount": 5 }</pre>
+<div class="tw"><table><tr><th>Request field</th><th>Meaning</th></tr><tr><td>utr</td><td>Required. Digits only, the UTR from the payer’s app</td></tr><tr><td>amount</td><td>Required. Must match exactly</td></tr></table></div>
+<p class="note">Received</p>
+<pre>{
+  "success": true,
+  "received": true,
+  "amount": 5,
+  "currency": "INR",
+  "utr": "700222357454",
+  "date": "2027-01-02T16:44:00.000Z",
+  "message": "Payment received successfully"
+}</pre>
+<p class="note">Not found (also when the amount differs). The email can take a minute, so let the customer retry.</p>
+<pre>{
+  "success": true,
+  "received": false,
+  "message": "No matching payment found in the last 24 hours"
+}</pre>
+<p class="note">Already used. Never credit again.</p>
+<pre>{
+  "success": true,
+  "received": false,
+  "already_verified": true,
+  "message": "Payment was already verified"
+}</pre>
+<div class="tw"><table><tr><th>HTTP</th><th>Meaning</th></tr><tr><td>200</td><td>Check ran. Read received</td></tr><tr><td>400</td><td>Bad utr or amount, or account not connected</td></tr><tr><td>401</td><td>API key missing or wrong</td></tr><tr><td>402</td><td>Subscription inactive</td></tr><tr><td>500</td><td>Server or Gmail connection problem</td></tr></table></div>
+</div>
+<div class="card"><div class="card-title">Python example</div>
+<pre>import requests
+
+BASE = "https://famgateway.erenhq.in"
+HEADERS = {"Authorization": "Bearer " + AIRTEL_API_KEY}
+
+def airtel_qr(amount):
+    r = requests.get(BASE + "/api/v1/qr", params={"format": "png", "amount": amount},
+                     headers=HEADERS, timeout=30)
+    r.raise_for_status()
+    return r.content  # PNG bytes
+
+def airtel_verify(utr, amount):
+    r = requests.post(BASE + "/api/v1/airtel/verify", json={"utr": utr, "amount": amount},
+                      headers=HEADERS, timeout=60)
+    data = r.json()
+    return data.get("received") is True, data.get("message")</pre>
+</div>
+<div class="card"><div class="card-title">Rules</div>
+<p class="note">Only payments from the last 24 hours are checked. Each UTR is verified once. Automatic orders are not available for Airtel yet.</p>
+</div>
+</div></div>
 <div class="view" data-view="cwtest" hidden>
 <div class="card"><div class="card-title">Verify a deposit</div>
 <p class="note">Paste the TXID of a CWallet deposit from the last 24 hours.</p>
@@ -999,7 +1063,7 @@ html.cw #gmDlg .in:focus{border-color:#047857;box-shadow:0 0 0 3px #e7f6ec}
 <script src="/accounts.js?v=7"></script>
 <script src="/dash.js?v=7"></script>
 <script src="/home.js?v=1"></script>
-<script src="/pages.js?v=6"></script>
+<script src="/pages.js?v=7"></script>
 <script src="/icons.js?v=3"></script>
 <style>
 #gateways{position:fixed;inset:0;z-index:40;overflow:auto;background:#fff7ec;--card:#fff;--ink:#1f1a14;--line:#f0e2cc;--brand:#ff9d0a;color:var(--ink);color-scheme:light}
@@ -1016,6 +1080,8 @@ html.ap #dashboard .in,html.ap #dashboard .key-box{background:#fff;color:var(--i
 html.ap #dashboard .btn-primary,html.ap #gmDlg .btn-primary,html.ap #dashboard .side [aria-current=true],#gateways #gwAp{background:#d6001c;border-color:#d6001c;color:#fff}
 html.ap .side .logo span{color:#d6001c}
 .gx-ap{border-color:#d6001c}
+#apDocs pre{background:#241012;color:#ffe5e8;padding:14px;border-radius:12px;overflow-x:auto;font-size:13px}
+#apDocs .card{margin-top:14px}
 .side nav [data-v=aptest]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='M5 13l4 4L19 7'/%3E%3C/svg%3E")}
 .side nav [data-v=apdocs]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='M6 3h9l4 4v14H6zM9 12h7M9 16h7'/%3E%3C/svg%3E")}
 .gw-wrap{position:relative;max-width:1040px;margin:auto;padding:24px 16px}
