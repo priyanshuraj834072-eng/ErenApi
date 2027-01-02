@@ -31,9 +31,11 @@ export default async function handler(req, res) {
       }
       const bank = apUid ? (await db.ref(`merchantSettings/${uid}/bank`).get()).val() : null;
       if (apUid && !bank) return bad(res, "No saved Airtel account. Connect it in your dashboard first");
-      const saved = bank
-        ? { id: `${bank.number}@${bank.ifsc}.ifsc.npci`, name: bank.name }
-        : (await db.ref(`merchantSettings/${uid}/upi`).get()).val();
+      const own = (await db.ref(`merchantSettings/${uid}/upi`).get()).val();
+      // Airtel: UPI ID saved ho to wahi, warna account + IFSC
+      const saved = !bank ? own : own?.id
+        ? { id: own.id, name: own.name || bank.name }
+        : { id: `${bank.number}@${bank.ifsc}.ifsc.npci`, name: bank.name };
       if (!saved || !saved.id) {
         return bad(res, "No saved UPI ID. Save one in your dashboard first");
       }
