@@ -248,7 +248,7 @@
 </div>
 <div class="card"><div class="card-title">1. Payment QR</div>
 <p class="note">GET /api/v1/qr?format=png&amount=5&note=order42</p>
-<p class="note">The saved account, IFSC and name are used automatically. The response is the image itself, not JSON.</p>
+<p class="note">Your saved Airtel UPI ID is used (save it on the API key page). Without it the account number and IFSC are used, which many UPI apps refuse. The response is the image itself, not JSON.</p>
 <div class="tw"><table><tr><th>Query</th><th>Meaning</th></tr><tr><td>format</td><td>png for an image file, otherwise SVG</td></tr><tr><td>amount</td><td>Optional. Amount filled in the QR</td></tr><tr><td>note</td><td>Optional, up to 50 characters</td></tr></table></div>
 <pre>curl "https://famgateway.erenhq.in/api/v1/qr?format=png&amp;amount=5" \
   -H "Authorization: Bearer YOUR_AIRTEL_API_KEY" \
@@ -1060,7 +1060,7 @@ html.cw #gmDlg .in:focus{border-color:#047857;box-shadow:0 0 0 3px #e7f6ec}
   $("gmTabGuide").addEventListener("click", () => show(0));
 })();
 </script>
-<script src="/accounts.js?v=7"></script>
+<script src="/accounts.js?v=8"></script>
 <script src="/dash.js?v=7"></script>
 <script src="/home.js?v=1"></script>
 <script src="/pages.js?v=7"></script>
@@ -1070,7 +1070,7 @@ html.cw #gmDlg .in:focus{border-color:#047857;box-shadow:0 0 0 3px #e7f6ec}
 #gateways h2,#gateways h3,#gateways .logo{color:var(--ink)}
 #gateways .btn:not(.btn-primary){background:#fff;color:var(--ink)}
 .gw-done #gateways{display:none}
-html:not(.cw) .only-cw,html.cw .only-fam,html.cw .upi-part,html:not(.ap) .only-ap,html.ap .only-fam,html.ap .upi-part{display:none}
+html:not(.cw) .only-cw,html.cw .only-fam,html.cw .upi-part,html:not(.ap) .only-ap,html.ap .only-fam{display:none}
 html.ap #gmDlg img.only-fam{display:block}
 html.ap #gmDlg,html.ap #dashboard,html.ap #dashboard .side{--brand:#d6001c;--brand-d:#a80016;--brand-l:#ffe5e8;--line:#f3d3d7;--ink:#241012;--muted:#75585c;color-scheme:light}
 html.ap #dashboard{--bg:#fff;--card:#fff;background:#fff;color:var(--ink)}

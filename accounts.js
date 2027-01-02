@@ -91,7 +91,7 @@
   function upiPart(a) {
     const box = el("div", "upi-part"), out = el("p", "status");
     const field = (label, value, hint) => { const l = el("label", "field"), i = el("input", "in"); i.value = value || ""; i.placeholder = hint; i.autocomplete = "off"; l.append(el("span", null, label), i); return [l, i]; };
-    const [l1, id] = field("Receiving UPI ID", a.upi?.id, "yourname@fam");
+    const [l1, id] = field("Receiving UPI ID", a.upi?.id, isApSlot(a.account) ? "9876543210@airtel" : "yourname@fam");
     const [l2, payee] = field("Payee name (optional)", a.upi?.name, "My Store");
     const actions = el("div", "dashboard-actions");
     actions.append(btn("Save UPI ID", "btn-primary btn-sm", async () => {
