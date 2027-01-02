@@ -24,11 +24,16 @@ export default async function handler(req, res) {
     if (!upi) {
       // No upi_id sent: use the UPI ID saved in the merchant's dashboard (needs the API key)
       const db = getDatabase(getFirebaseApp());
-      const uid = await authenticateApiKey(req, db);
+      const apUid = await authenticateApiKey(req, db, "ap");
+      const uid = apUid || (await authenticateApiKey(req, db));
       if (!uid) {
         return bad(res, "Send upi_id, or send your API key to use your saved UPI ID");
       }
-      const saved = (await db.ref(`merchantSettings/${uid}/upi`).get()).val();
+      const bank = apUid ? (await db.ref(`merchantSettings/${uid}/bank`).get()).val() : null;
+      if (apUid && !bank) return bad(res, "No saved Airtel account. Connect it in your dashboard first");
+      const saved = bank
+        ? { id: `${bank.number}@${bank.ifsc}.ifsc.npci`, name: bank.name }
+        : (await db.ref(`merchantSettings/${uid}/upi`).get()).val();
       if (!saved || !saved.id) {
         return bad(res, "No saved UPI ID. Save one in your dashboard first");
       }
