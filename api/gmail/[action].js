@@ -4,7 +4,7 @@ import { getFirebaseApp } from "../../lib/firebase.js";
 import { encrypt, decrypt } from "../../lib/crypto.js";
 
 import { ownerOf, MAX_ACCOUNTS } from "../../lib/accounts.js";
-import { acctOf, isCwAcct } from "../../lib/apiKey.js";
+import { acctOf, kindOf } from "../../lib/apiKey.js";
 import { testLogin } from "../../lib/imap.js";
 
 
@@ -34,15 +34,15 @@ async function merchantUid(req, app) {
   }
 }
 
-const cwSlot = (n) => (n === 1 ? "cw" : `cw${n}`);
+const slot = (k, n) => (k === "fam" ? n : n === 1 ? k : `${k}${n}`);
 
 // Ek hi Gmail do account me na jude
 async function alreadyUsed(db, acct, email) {
   // FamPay aur CWallet alag group hain: dono me wahi Gmail jud sakta hai
-  const cw = isCwAcct(acct);
+  const kind = kindOf(acct);
   const owner = ownerOf(acct);
   for (let n = 1; n <= MAX_ACCOUNTS; n++) {
-    const other = acctOf(owner, cw ? cwSlot(n) : n);
+    const other = acctOf(owner, slot(kind, n));
     if (other === acct) continue;
     const g = (await db.ref(`merchantSettings/${other}/gmail`).get()).val();
     if (g?.email?.toLowerCase() === email.toLowerCase()) return true;
@@ -74,13 +74,15 @@ export default async function handler(req, res) {
           account: n,
           email: g?.email || null,
           method: g ? (g.appPassword ? "password" : "google") : null,
+          bank: settings.val()?.bank || null,
           upi: upi ? { id: upi.id, name: upi.name || null } : null,
           used: Boolean(g || upi || key.val())
         };
       };
       const all = await Promise.all(Array.from({ length: MAX_ACCOUNTS }, (_, i) => box(i + 1)));
-      const cws = await Promise.all(Array.from({ length: MAX_ACCOUNTS }, (_, i) => box(cwSlot(i + 1))));
-      return json(res, 200, { success: true, max: MAX_ACCOUNTS, accounts: all, cws });
+      const cws = await Promise.all(Array.from({ length: MAX_ACCOUNTS }, (_, i) => box(slot("cw", i + 1))));
+      const aps = await Promise.all(Array.from({ length: MAX_ACCOUNTS }, (_, i) => box(slot("ap", i + 1))));
+      return json(res, 200, { success: true, max: MAX_ACCOUNTS, accounts: all, cws, aps });
     }
 
     if (action === "password") {
@@ -94,10 +96,21 @@ export default async function handler(req, res) {
       if (!/^[^@\s]+@[^@\s]+$/.test(email) || !/^[a-zA-Z]{16}$/.test(pass)) {
         return json(res, 400, { success: false, error: "Enter your Gmail and the 16 letter App Password" });
       }
+      const number = String(req.body?.account_number || "").trim();
+      const ifsc = String(req.body?.ifsc || "").trim().toUpperCase();
+      const airtel = kindOf(uid) === "ap";
+      const holder = String(req.body?.account_name || "").trim();
+      if (airtel && (holder.length < 2 || holder.length > 50)) {
+        return json(res, 400, { success: false, error: "Enter the account holder name" });
+      }
+      if (airtel && (!/^\d{9,18}$/.test(number) || !/^AIRP0[A-Z0-9]{6}$/.test(ifsc))) {
+        return json(res, 400, { success: false, error: "Enter your Airtel account number and IFSC (starts with AIRP0)" });
+      }
       if (await alreadyUsed(db, uid, email)) return json(res, 400, { success: false, error: "This Gmail is already connected" });
       try { await testLogin(email, pass); }
       catch { return json(res, 400, { success: false, error: "Gmail login failed. Check the App Password" }); }
       await db.ref(`merchantSettings/${uid}/gmail`).set({ email, appPassword: encrypt(pass), connectedAt: Date.now() });
+      if (airtel) await db.ref(`merchantSettings/${uid}/bank`).set({ number, ifsc, name: holder });
       return json(res, 200, { success: true, connected: true, email });
     }
 
